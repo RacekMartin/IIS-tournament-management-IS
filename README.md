@@ -1,15 +1,22 @@
-# IIS-project-2026
+# IIS project documentation
 
-## Set up from scratch
+## Tournament cancellation
 
-Run `./setup.sh` to create the React frontend and Express/Prisma backend in this
-directory. The script refuses to overwrite an existing `frontend/` or
-`backend/` directory. To use a different destination, pass it as an argument:
+### User perspective
 
-```bash
-./setup.sh /path/to/new-project
-```
+#### Tournament creator
+The tournament creator can cancel the tournament at any time. The only exception is that they cannot cancel a tournament after it has already finished.
 
-The script requires Node.js and npm. After setup, set `DATABASE_URL` in
-`backend/.env` to your PostgreSQL connection string before running database
-commands.
+#### Participants
+
+After cancelling the tournament, all participants will receive an inbox message informing them that the tournament was cancelled. If the tournament was a team tournament, all members of the team will receive this message.
+
+### Database
+
+After the tournament is cancelled and the messages have been sent to its participants, there are two options for handling this change in the database:
+
+NOTE: From the database's perspective, a match took place only if its result is set.
+
+1. When no matches took place in the tournament, the tournament record will be deleted from the database. In this case, there is no need to keep the tournament in the database, as it will not affect the match history of our users.
+
+2. When at least one match took place, the tournament record will be kept in the database and the **state** attribute will be set to **CANCELLED**. All completed matches must remain in the users' match history, so the tournament cannot be deleted.
