@@ -24,6 +24,7 @@ enum MessageType {
   // Accounts
   PROMOTED_TO_TEAM_LEADER
   PROMOTED_TO_ADMIN
+  DEMOTED_FROM_ADMIN
 
   // Tournament life cycle
   TOURNAMENT_CREATED
