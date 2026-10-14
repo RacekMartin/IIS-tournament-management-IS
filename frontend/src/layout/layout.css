@@ -1,0 +1,100 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500&display=swap");
+
+:root {
+  --primary:      #0f7b4f;  /* view surface, active states */
+  --primary-dark: #0c6742;  /* shade of primary: hover, header band, cards */
+  --secondary:    #0a4a33;  /* sidebar */
+  --accent:       #6fe0a8;  /* light shade: markers, badge, avatar */
+  --text:         #ffffff;
+  --page:         #ffffff;  /* page background */
+
+  --font-ui:   "Barlow", system-ui, sans-serif;
+  --font-head: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  --sidebar-w: 240px;
+  --topbar-h:  68px;
+}
+
+body { font-family: var(--font-ui); color: var(--text); background: var(--page); }
+button { font: inherit; color: inherit; }
+
+/* ---------- Shell ---------- */
+.shell { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: 100vh; }
+.shell__main { display: flex; flex-direction: column; min-width: 0; }
+.shell__view {
+  flex: 1; margin: 0 24px 24px;
+  background: var(--primary); border-radius: 18px; overflow: hidden;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  position: sticky; top: 0; height: 100vh; padding: 20px 14px;
+  background: var(--secondary);
+}
+.sidebar__brand {
+  display: flex; align-items: center; gap: 10px; padding: 6px 10px 26px;
+  font: 700 24px/1 var(--font-head); letter-spacing: .02em;
+}
+
+.sidebar__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sidebar__link {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  padding: 12px; border-radius: 10px;
+  font: 600 16px/1 var(--font-head); color: var(--text); text-decoration: none;
+  transition: background .15s;
+}
+.sidebar__link:hover { background: var(--primary-dark); }
+.sidebar__link--active { background: var(--primary); }
+.sidebar__link--active::before {
+  content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px;
+  width: 4px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.sidebar__link svg { flex: none; }
+.sidebar__badge {
+  margin-left: auto; min-width: 22px; padding: 3px 7px; border-radius: 11px;
+  background: var(--accent); color: var(--secondary);
+  font: 700 12px/1 var(--font-ui); text-align: center;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  height: var(--topbar-h); padding: 0 28px;
+  display: flex; align-items: center; justify-content: flex-end;
+}
+
+/* ---------- User menu ---------- */
+.usermenu { position: relative; }
+.usermenu__trigger {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  padding: 5px 6px 5px 16px; border: 1px solid var(--accent); border-radius: 999px;
+  background: var(--primary); font: 600 15px var(--font-ui);
+}
+.usermenu__trigger:hover { background: var(--primary-dark); }
+.usermenu__avatar {
+  width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center;
+  background: var(--accent); color: var(--secondary); font: 700 16px var(--font-head);
+}
+.usermenu__avatar img { width: 100%; height: 100%; object-fit: cover; }
+.usermenu__panel {
+  position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; z-index: 5;
+  background: var(--secondary); border: 1px solid var(--accent); border-radius: 12px; padding: 6px;
+}
+.usermenu__panel button {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0;
+  background: none; border-radius: 8px; cursor: pointer; font: 500 15px var(--font-ui);
+}
+.usermenu__panel button:hover { background: var(--primary); }
+
+/* ---------- Page header band (optional, used inside the view) ---------- */
+.view__hero { padding: 30px 32px; background: var(--primary-dark); border-bottom: 3px solid var(--accent); }
+.view__hero h1 { font: 700 30px/1.1 var(--font-head); margin: 0 0 6px; }
+.view__hero p { margin: 0; opacity: .85; }
+
+/* ---------- Focus ---------- */
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.sidebar :focus-visible,
+.usermenu__panel :focus-visible { outline-color: var(--accent); }
+
+/* ---------- View content ---------- */
+.view__body { padding: 28px 32px; }
+.view__empty { margin: 0; opacity: .85; }
