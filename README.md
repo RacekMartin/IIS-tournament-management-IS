@@ -1,5 +1,10 @@
 # IIS project documentation
 
+## Data model
+
+<img width="679" height="746" alt="ERD-15 10 26 drawio(1)" src="https://github.com/user-attachments/assets/938a3435-1eb6-4c9e-9c12-5daf6b5efea0" />
+
+
 ## Tournament cancellation
 
 ### User perspective
