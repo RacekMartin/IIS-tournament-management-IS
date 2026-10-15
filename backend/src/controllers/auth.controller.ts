@@ -1,0 +1,81 @@
+import type { Response, Request, NextFunction } from 'express';
+import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from '../validators/auth.validator.js';
+import * as AuthService from '../services/auth.service.js';
+import z from 'zod';
+
+async function register(req: Request, res: Response, next: NextFunction) {
+    const validationResult = registerSchema.safeParse(req.body);
+
+    if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
+        return res.status(400).json({
+            errors
+        });
+    }
+
+    const userData: RegisterInput = validationResult.data;
+
+    try {
+        const data = await AuthService.handleRegistration(userData);
+
+        return res.status(200)
+            .cookie("refreshToken", data.refreshToken, {
+                path: '/api/v1/auth/refresh',
+                secure: process.env.NODE_ENV === 'production',
+                httpOnly: true,
+                sameSite: 'strict',
+                maxAge: 1296000000 // 15 days in ms
+            })
+            .send({
+                data: {
+                    user: data.user,
+                    accessToken: data.accessToken
+                }
+            });
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function login(req: Request, res: Response, next: NextFunction) {
+    const validationResult = loginSchema.safeParse(req.body);
+
+    if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
+        return res.status(400).json({
+            errors
+        });
+    }
+
+    const userData: LoginInput = validationResult.data;
+
+    try {
+        const data = await AuthService.handleLogin(userData);
+        return res.status(200)
+            .cookie("refreshToken", data.refreshToken, {
+                path: '/api/v1/auth/refresh',
+                secure: process.env.NODE_ENV === 'production',
+                httpOnly: true,
+                sameSite: 'strict',
+                maxAge: 1296000000 // 15 days in ms
+            })
+            .send({
+                data: {
+                    user: data.user,
+                    accessToken: data.accessToken
+                }
+            });
+    } catch (error) {
+        next(error);
+    }
+}
+
+function logout() {
+
+}
+
+function refresh() {
+
+}
+
+export { register, login, logout, refresh };
