@@ -54,12 +54,11 @@ async function handleLogin(userData: LoginInput) {
 
     const user = await UserRepository.getByEmail(userData.email);
     if (!user) {
-        throw new AuthenticationError('invalid credentials');
+        throw new AuthenticationError('invalid credentials - email');
     }
 
-    const providedPassHash = await bcrypt.hash(userData.password, SALT_ROUNDS);
-    if (user.passwordHash !== providedPassHash) {
-        throw new AuthenticationError('invalid credentials');
+    if (!await bcrypt.compare(userData.password, user.passwordHash)) {
+        throw new AuthenticationError('invalid credentials - password');
     }
 
     return {
@@ -70,7 +69,7 @@ async function handleLogin(userData: LoginInput) {
             lastName: user.lastName,
             isAdmin: user.isAdmin
         },
-        refresToken: await provideRefreshJWT(),
+        refreshToken: await provideRefreshJWT(),
         accessToken: await provideAccessJWT()
     }
 
