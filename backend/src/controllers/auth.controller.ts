@@ -7,7 +7,7 @@ async function register(req: Request, res: Response, next: NextFunction) {
     const validationResult = registerSchema.safeParse(req.body);
 
     if (!validationResult.success) {
-        const errors = z.treeifyError(validationResult.error).properties // extracts only neccessary error info
+        const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
         return res.status(400).json({
             errors
         });
@@ -16,11 +16,10 @@ async function register(req: Request, res: Response, next: NextFunction) {
     const userData: RegisterInput = validationResult.data;
 
     try {
-        const user = await AuthService.handleRegistration(userData);
-        const accessToken = null; // TODO: add jwt accessToken
-        const refreshToken = null; // TODO: add jwt refreshToken
+        const data = await AuthService.handleRegistration(userData);
+
         return res.status(200)
-            .cookie("refreshToken", refreshToken, {
+            .cookie("refreshToken", data.refreshToken, {
                 path: '/api/v1/auth/refresh',
                 secure: process.env.NODE_ENV === 'production',
                 httpOnly: true,
@@ -29,8 +28,8 @@ async function register(req: Request, res: Response, next: NextFunction) {
             })
             .send({
                 data: {
-                    user,
-                    accessToken
+                    user: data.user,
+                    accessToken: data.accessToken
                 }
             });
     } catch (error) {
@@ -42,14 +41,17 @@ function login(req: Request, res: Response, next: NextFunction) {
     const validationResult = loginSchema.safeParse(req.body);
 
     if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
         return res.status(400).json({
-            errors: z.treeifyError(validationResult.error),
+            errors
         });
     }
 
     const userData: LoginInput = validationResult.data;
 
     try {
+
+        AuthService.handleLogin(userData);
         
     } catch (error) {
         
