@@ -24,3 +24,9 @@ export class ValidationError extends AppError {
         super(400, message);
     }
 }
+
+export class AuthenticationError extends AppError {
+    constructor(message: string) {
+        super(401, message);
+    }
+}
