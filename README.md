@@ -2,11 +2,12 @@
 
 ## Data model
 
-<img width="679" height="746" alt="ERD-15 10 26 drawio(1)" src="https://github.com/user-attachments/assets/938a3435-1eb6-4c9e-9c12-5daf6b5efea0" />
+<img width="1079" height="1346" alt="ERD-15 10 26 drawio(1)" src="https://github.com/user-attachments/assets/e85c3e95-554e-4f5d-8444-0b1f4bfa1313" />
+
 
 ## Use Case Diagram
 
-<img width="985" height="1115" alt="UCS-15 10 26 drawio" src="https://github.com/user-attachments/assets/f5f9af2a-5d12-4858-bc04-ecabb7e45b9c" />
+<img width="1079" height="1346" alt="UCS-15 10 26 drawio" src="https://github.com/user-attachments/assets/f5f9af2a-5d12-4858-bc04-ecabb7e45b9c" />
 
 ## Tournament cancellation
 
