@@ -1,3 +1,4 @@
+import { id } from "zod/locales";
 import { db } from "../../prisma/db.js";
 
 export interface UserCreateData {
@@ -9,7 +10,14 @@ export interface UserCreateData {
 
 async function create(data: UserCreateData) {
     const user = await db.user.create({
-        data
+        data,
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            isAdmin: true,
+        },
     });
     return user;
 }
