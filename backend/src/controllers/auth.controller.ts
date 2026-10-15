@@ -37,7 +37,7 @@ async function register(req: Request, res: Response, next: NextFunction) {
     }
 }
 
-function login(req: Request, res: Response, next: NextFunction) {
+async function login(req: Request, res: Response, next: NextFunction) {
     const validationResult = loginSchema.safeParse(req.body);
 
     if (!validationResult.success) {
@@ -50,11 +50,23 @@ function login(req: Request, res: Response, next: NextFunction) {
     const userData: LoginInput = validationResult.data;
 
     try {
-
-        AuthService.handleLogin(userData);
-        
+        const data = await AuthService.handleLogin(userData);
+        return res.status(200)
+            .cookie("refreshToken", data.refreshToken, {
+                path: '/api/v1/auth/refresh',
+                secure: process.env.NODE_ENV === 'production',
+                httpOnly: true,
+                sameSite: 'strict',
+                maxAge: 1296000000 // 15 days in ms
+            })
+            .send({
+                data: {
+                    user: data.user,
+                    accessToken: data.accessToken
+                }
+            });
     } catch (error) {
-        
+        next(error);
     }
 }
 
