@@ -3,12 +3,15 @@
 import "dotenv/config";
 import { defineConfig, env } from "prisma/config";
 
+const isDev = process.env.IS_DEV === "dev";
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  migrations: {
-    path: "prisma/migrations",
-  },
+  migrations: { path: "prisma/migrations" },
   datasource: {
-    url: env("DATABASE_URL"),
+    url: isDev ? env("DATABASE_URL_LOCAL") : env("DATABASE_URL_PROD"),
+    ...(isDev
+      ? { shadowDatabaseUrl: env("SHADOW_DATABASE_URL_LOCAL") }
+      : {}),
   },
 });
