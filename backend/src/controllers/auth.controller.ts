@@ -1,0 +1,66 @@
+import type { Response, Request, NextFunction } from 'express';
+import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from '../validators/auth.validator.js';
+import * as AuthService from '../services/auth.service.js';
+import z from 'zod';
+
+function register(req: Request, res: Response, next: NextFunction) {
+    const validationResult = registerSchema.safeParse(req.body);
+
+    if (!validationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(validationResult.error),
+        });
+    }
+
+    const userData: RegisterInput = validationResult.data;
+
+    try {
+        const user = AuthService.handleRegistration(userData);
+        const accessToken = null; // TODO: add jwt accessToken
+        const refreshToken = null; // TODO: add jwt refreshToken
+        return res.json()
+            .cookie("refreshToken", refreshToken, {
+                path: '/api/v1/auth/refresh',
+                secure: process.env.NODE_ENV === 'production',
+                httpOnly: true,
+                sameSite: 'strict',
+                maxAge: 1296000000 // 15 days in ms
+            })
+            .send({
+                data: {
+                    user,
+                    accessToken
+                }
+            });
+    } catch (error) {
+        next(error);
+    }
+}
+
+function login(req: Request, res: Response, next: NextFunction) {
+    const validationResult = loginSchema.safeParse(req.body);
+
+    if (!validationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(validationResult.error),
+        });
+    }
+
+    const userData: LoginInput = validationResult.data;
+
+    try {
+        
+    } catch (error) {
+        
+    }
+}
+
+function logout() {
+
+}
+
+function refresh() {
+
+}
+
+export { register, login, logout, refresh };
