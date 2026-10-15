@@ -3,22 +3,23 @@ import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from
 import * as AuthService from '../services/auth.service.js';
 import z from 'zod';
 
-function register(req: Request, res: Response, next: NextFunction) {
+async function register(req: Request, res: Response, next: NextFunction) {
     const validationResult = registerSchema.safeParse(req.body);
 
     if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties // extracts only neccessary error info
         return res.status(400).json({
-            errors: z.treeifyError(validationResult.error),
+            errors
         });
     }
 
     const userData: RegisterInput = validationResult.data;
 
     try {
-        const user = AuthService.handleRegistration(userData);
+        const user = await AuthService.handleRegistration(userData);
         const accessToken = null; // TODO: add jwt accessToken
         const refreshToken = null; // TODO: add jwt refreshToken
-        return res.json()
+        return res.status(200)
             .cookie("refreshToken", refreshToken, {
                 path: '/api/v1/auth/refresh',
                 secure: process.env.NODE_ENV === 'production',
