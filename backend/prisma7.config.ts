@@ -3,7 +3,13 @@
 import "dotenv/config";
 import { defineConfig, env } from "prisma/config";
 
-const isDev = process.env.IS_DEV === "dev";
+const nodeEnv = process.env.NODE_ENV;
+
+if (nodeEnv !== "dev" && nodeEnv !== "production") {
+  throw new Error('NODE_ENV must be set to "dev" or "production"');
+}
+
+const isDev = nodeEnv === "dev";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
