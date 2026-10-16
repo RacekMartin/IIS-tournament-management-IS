@@ -129,6 +129,8 @@ async function handleRefresh(refreshToken: string | undefined) {
             throw new AuthenticationError();
         }
 
+        await RefreshTokenRepository.revokeToken(tokenHash);
+
         return await provideTokens(dbToken.userId);
     } catch (error) {
         if (error instanceof jwt.JsonWebTokenError) {
