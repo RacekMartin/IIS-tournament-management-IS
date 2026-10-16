@@ -23,7 +23,7 @@ async function register(req: Request, res: Response, next: NextFunction) {
 
         return res.status(200)
             .cookie("refreshToken", data.refreshToken, {
-                path: '/api/v1/auth/refresh',
+                path: '/api/v1/auth',
                 secure: process.env.NODE_ENV === 'production',
                 httpOnly: true,
                 sameSite: 'strict',
@@ -56,7 +56,7 @@ async function login(req: Request, res: Response, next: NextFunction) {
         const data = await AuthService.handleLogin(userData);
         return res.status(200)
             .cookie("refreshToken", data.refreshToken, {
-                path: '/api/v1/auth/refresh',
+                path: '/api/v1/auth',
                 secure: process.env.NODE_ENV === 'production',
                 httpOnly: true,
                 sameSite: 'strict',
@@ -82,7 +82,7 @@ async function logout(req: Request, res: Response, next: NextFunction) {
 
         await AuthService.handleLogout(refreshToken);
 
-        return res.status(200).clearCookie('refreshToken');
+        return res.status(200).clearCookie('refreshToken', { path: '/api/v1/auth' }).send();
     } catch (error) {
         next(error);
     }
@@ -100,7 +100,7 @@ async function refresh(req: Request, res: Response, next: NextFunction) {
 
         return res.status(200)
             .cookie("refreshToken", tokens.refreshToken, {
-                path: '/api/v1/auth/refresh',
+                path: '/api/v1/auth',
                 secure: process.env.NODE_ENV === 'production',
                 httpOnly: true,
                 sameSite: 'strict',
