@@ -5,7 +5,7 @@ import jwt, { type Secret } from 'jsonwebtoken';
 const JWT_ACCESS_SECRET: Secret | undefined = process.env.JWT_ACCESS_SECRET;
 
 
-export const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
+export const authenticationMiddleware = (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!JWT_ACCESS_SECRET) {
             throw new ServerError('JWT_ACCESS_SECRET is not configured');
