@@ -31,6 +31,12 @@ export const authMiddleware = (req: Request, res: Response, next: NextFunction) 
         if (typeof payload === "string" || typeof payload.userIdStr !== "string") { // incorrect payload format
             throw new AuthenticationError();
         }
+
+        const userId = Number(payload.userIdStr);
+        if (!Number.isInteger(userId)) {
+            throw new AuthenticationError();
+        }
+
         req.userId = Number(payload.userIdStr);
         next();
 
