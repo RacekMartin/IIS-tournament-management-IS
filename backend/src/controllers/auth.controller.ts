@@ -3,6 +3,7 @@ import z from 'zod';
 
 import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from '../validators/auth.validator.js';
 import * as AuthService from '../services/auth.service.js';
+import { ServerError } from '../errors/errors.js';
 
 
 async function register(req: Request, res: Response, next: NextFunction) {
@@ -76,7 +77,7 @@ async function logout(req: Request, res: Response, next: NextFunction) {
     try {
         const refreshToken: string | undefined = req.cookies.refreshToken;
         if (!refreshToken) { // user is basically logged out
-            return res.sendStatus(200);
+            return res.status(200).send();
         }
 
         await AuthService.handleLogout(refreshToken);
@@ -92,6 +93,24 @@ async function refresh(req: Request, res: Response, next: NextFunction) {
 
     try {
         const tokens = await AuthService.handleRefresh(refreshToken);
+
+        if (!tokens) {
+            throw new ServerError('unable to provide tokens');
+        }
+
+        return res.status(200)
+            .cookie("refreshToken", tokens.refreshToken, {
+                path: '/api/v1/auth/refresh',
+                secure: process.env.NODE_ENV === 'production',
+                httpOnly: true,
+                sameSite: 'strict',
+                maxAge: 1296000000 // 15 days in ms
+            })
+            .send({
+                data: {
+                    accessToken: tokens.accessToken
+                }
+            });
     } catch (error) {
         next(error);
     }
