@@ -29,7 +29,7 @@ async function getByHash(tokenHash: string) {
 // use when you want to revoke only one token
 async function revokeToken(tokenHash: string) {
     await db.refreshToken.updateMany({
-        where: { tokenHash, revoked: false },
+        where: { hash: tokenHash, revoked: false },
         data: { revoked: true },
     });
 }
