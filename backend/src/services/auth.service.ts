@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import jwt, { type Secret } from 'jsonwebtoken';
 import * as UserRepository from '../repositories/user.repository.js';
 import * as RefreshTokenRepository from '../repositories/refreshToken.repository.js';
-import { AuthenticationError, ConflictError, ServerError, ValidationError } from '../errors/errors.js';
+import { AppError, AuthenticationError, ConflictError, ServerError, ValidationError } from '../errors/errors.js';
 import { type LoginInput, type RegisterInput } from '../validators/auth.validator.js';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 
@@ -17,6 +17,11 @@ if (!JWT_ACCESS_SECRET) {
 if (!JWT_REFRESH_SECRET) {
     throw new Error('JWT_REFRESH_SECRET is not configured');
 }
+
+type Tokens = {
+    refreshToken: string
+    accessToken: string
+};
 
 
 async function handleRegistration(userData: RegisterInput) {
@@ -39,25 +44,16 @@ async function handleRegistration(userData: RegisterInput) {
             passwordHash: passHash,
         });
 
-        const userIdStr = user.id.toString();
-        let refreshToken;
-        // condition was used just because typescript had problems with JWT_REFRESH_SECRET being possibly undefined
-        // even though it was checked right at the beginning of the file
-        if (JWT_REFRESH_SECRET) {
-            refreshToken = jwt.sign({ userIdStr }, JWT_REFRESH_SECRET, { expiresIn: "15d" });
-            await RefreshTokenRepository.create(await bcrypt.hash(refreshToken, SALT_ROUNDS), user.id);
-        }
+        const tokens: Tokens | undefined = await provideTokens(user.id);
 
-        let accessToken;
-        // same thing as with the refresh token
-        if (JWT_ACCESS_SECRET) {
-            accessToken = jwt.sign({ userIdStr }, JWT_ACCESS_SECRET, { expiresIn: "15m" });
+        if (!tokens) {
+            throw new ServerError('failed to create token in registration');
         }
 
         return {
             user,
-            refreshToken,
-            accessToken,
+            refreshToken: tokens.refreshToken,
+            accessToken: tokens.accessToken,
         }
     } catch (error) {
         if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -78,8 +74,11 @@ async function handleLogin(userData: LoginInput) {
         throw new AuthenticationError('invalid credentials - password');
     }
 
-    let refreshToken;
-    let accessToken;
+    const tokens: Tokens | undefined = await provideTokens(user.id);
+
+    if (!tokens) {
+        throw new ServerError('failed to create token in registration');
+    }
 
     return {
         user: {
@@ -89,10 +88,39 @@ async function handleLogin(userData: LoginInput) {
             lastName: user.lastName,
             isAdmin: user.isAdmin
         },
+        refreshToken: tokens.refreshToken,
+        accessToken: tokens.accessToken,
+    }
+
+}
+
+
+// HELPERS
+
+async function provideTokens(userId: number): Promise<Tokens | undefined> {
+    const userIdStr = userId.toString();
+    let refreshToken;
+    // condition was used just because typescript had problems with JWT_REFRESH_SECRET being possibly undefined
+    // even though it was checked right at the beginning of the file
+    if (JWT_REFRESH_SECRET) {
+        refreshToken = jwt.sign({ userIdStr }, JWT_REFRESH_SECRET, { expiresIn: "15d" });
+        await RefreshTokenRepository.create(await bcrypt.hash(refreshToken, SALT_ROUNDS), userId);
+    } else {
+        return undefined;
+    }
+
+    let accessToken;
+    // same thing as with the refresh token
+    if (JWT_ACCESS_SECRET) {
+        accessToken = jwt.sign({ userIdStr }, JWT_ACCESS_SECRET, { expiresIn: "15m" });
+    } else {
+        return undefined;
+    }
+
+    return {
         refreshToken,
         accessToken
     }
-
 }
 
 export { handleRegistration, handleLogin };
