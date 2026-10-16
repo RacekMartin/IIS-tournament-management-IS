@@ -8,7 +8,7 @@ const JWT_ACCESS_SECRET: Secret | undefined = process.env.JWT_ACCESS_SECRET;
 export const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!JWT_ACCESS_SECRET) {
-            throw new ServerError('JWT_REFRESH_SECRET is not configured');
+            throw new ServerError('JWT_ACCESS_SECRET is not configured');
         }
 
         const authHeader = req.headers.authorization;
