@@ -1,7 +1,9 @@
 import type { Response, Request, NextFunction } from 'express';
+import z from 'zod';
+
 import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from '../validators/auth.validator.js';
 import * as AuthService from '../services/auth.service.js';
-import z from 'zod';
+
 
 async function register(req: Request, res: Response, next: NextFunction) {
     const validationResult = registerSchema.safeParse(req.body);
@@ -86,7 +88,13 @@ async function logout(req: Request, res: Response, next: NextFunction) {
 }
 
 async function refresh(req: Request, res: Response, next: NextFunction) {
+    const refreshToken: string | undefined = req.cookies.refreshToken
 
+    try {
+        const tokens = await AuthService.handleRefresh(refreshToken);
+    } catch (error) {
+        next(error);
+    }
 }
 
 export { register, login, logout, refresh };
