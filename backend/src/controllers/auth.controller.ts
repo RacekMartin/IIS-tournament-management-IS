@@ -70,11 +70,22 @@ async function login(req: Request, res: Response, next: NextFunction) {
     }
 }
 
-function logout() {
+async function logout(req: Request, res: Response, next: NextFunction) {
+    try {
+        const refreshToken: string | undefined = req.cookies.refreshToken;
+        if (!refreshToken) { // user is basically logged out
+            return res.sendStatus(200);
+        }
 
+        await AuthService.handleLogout(refreshToken);
+
+        return res.status(200).clearCookie('refreshToken');
+    } catch (error) {
+        next(error);
+    }
 }
 
-function refresh() {
+async function refresh(req: Request, res: Response, next: NextFunction) {
 
 }
 

@@ -10,14 +10,6 @@ const SALT_ROUNDS: number = 12;
 const JWT_ACCESS_SECRET: Secret | undefined = process.env.JWT_ACCESS_SECRET;
 const JWT_REFRESH_SECRET: Secret | undefined = process.env.JWT_REFRESH_SECRET;
 
-// jwt secret checks
-if (!JWT_ACCESS_SECRET) {
-    throw new Error('JWT_ACCESS_SECRET is not configured');
-}
-if (!JWT_REFRESH_SECRET) {
-    throw new Error('JWT_REFRESH_SECRET is not configured');
-}
-
 type Tokens = {
     refreshToken: string
     accessToken: string
@@ -45,7 +37,6 @@ async function handleRegistration(userData: RegisterInput) {
         });
 
         const tokens: Tokens | undefined = await provideTokens(user.id);
-
         if (!tokens) {
             throw new ServerError('failed to create token in registration');
         }
@@ -74,11 +65,7 @@ async function handleLogin(userData: LoginInput) {
         throw new AuthenticationError('invalid credentials - password');
     }
 
-    const tokens: Tokens | undefined = await provideTokens(user.id);
-
-    if (!tokens) {
-        throw new ServerError('failed to create token in registration');
-    }
+    const tokens = await provideTokens(user.id);
 
     return {
         user: {
@@ -94,33 +81,46 @@ async function handleLogin(userData: LoginInput) {
 
 }
 
+async function handleLogout(refreshToken: string) {
+    try {
+        if (!JWT_REFRESH_SECRET) {
+            throw new Error('JWT_REFRESH_SECRET is not configured');
+        }
 
-// HELPERS
+        jwt.verify(refreshToken, JWT_REFRESH_SECRET) as { userIdStr: string };
+        const tokenHash = await bcrypt.hash(refreshToken, SALT_ROUNDS);
 
-async function provideTokens(userId: number): Promise<Tokens | undefined> {
-    const userIdStr = userId.toString();
-    let refreshToken;
-    // condition was used just because typescript had problems with JWT_REFRESH_SECRET being possibly undefined
-    // even though it was checked right at the beginning of the file
-    if (JWT_REFRESH_SECRET) {
-        refreshToken = jwt.sign({ userIdStr }, JWT_REFRESH_SECRET, { expiresIn: "15d" });
-        await RefreshTokenRepository.create(await bcrypt.hash(refreshToken, SALT_ROUNDS), userId);
-    } else {
-        return undefined;
-    }
+        await RefreshTokenRepository.revokeToken(tokenHash);
 
-    let accessToken;
-    // same thing as with the refresh token
-    if (JWT_ACCESS_SECRET) {
-        accessToken = jwt.sign({ userIdStr }, JWT_ACCESS_SECRET, { expiresIn: "15m" });
-    } else {
-        return undefined;
-    }
-
-    return {
-        refreshToken,
-        accessToken
+    } catch (error) {
+        if (error instanceof jwt.JsonWebTokenError) {
+            throw new AuthenticationError('Unauthorized');
+        } else {
+            throw new ServerError('logout failed');
+        }
     }
 }
 
-export { handleRegistration, handleLogin };
+// HELPERS
+
+async function provideTokens(userId: number) {
+    const userIdStr = userId.toString();
+
+    if (!JWT_REFRESH_SECRET) {
+        throw new Error('JWT_REFRESH_SECRET is not configured');
+    }
+
+    const refreshToken = jwt.sign({ userIdStr }, JWT_REFRESH_SECRET, { expiresIn: "15d" });
+    await RefreshTokenRepository.create(await bcrypt.hash(refreshToken, SALT_ROUNDS), userId);
+
+    if (!JWT_ACCESS_SECRET) {
+        throw new Error('JWT_ACCESS_SECRET is not configured');
+    }
+
+    // same thing as with the refresh token
+    const accessToken = jwt.sign({ userIdStr }, JWT_ACCESS_SECRET, { expiresIn: "15m" });
+
+    return { refreshToken, accessToken }
+}
+
+export { handleRegistration, handleLogin, handleLogout };

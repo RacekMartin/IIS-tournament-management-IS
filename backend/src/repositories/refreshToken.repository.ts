@@ -8,7 +8,7 @@ async function create(tokenHash: string, userId: number) {
             hash: tokenHash,
             expiresAt: new Date(Date.now() + EXPIRES_AT_MS),
             user: {
-                connect: {id: userId}
+                connect: { id: userId }
             }
         }
     });
@@ -16,5 +16,30 @@ async function create(tokenHash: string, userId: number) {
     return token;
 }
 
+async function getByHash(tokenHash: string) {
+    const token = await db.refreshToken.findFirst({
+        where: {
+            hash: tokenHash
+        }
+    });
 
-export {create};
+    return token;
+}
+
+// use when you want to revoke only one token
+async function revokeToken(tokenHash: string) {
+    await db.refreshToken.updateMany({
+        where: { tokenHash, revoked: false },
+        data: { revoked: true },
+    });
+}
+
+// use only when a passed refresh token was already revoked - possible token hijack
+async function revokeAllUsersTokens(userId: number) {
+    await db.refreshToken.updateMany({
+        where: { userId, revoked: false },
+        data: { revoked: true },
+    });
+}
+
+export { create, revokeToken, revokeAllUsersTokens, getByHash };
