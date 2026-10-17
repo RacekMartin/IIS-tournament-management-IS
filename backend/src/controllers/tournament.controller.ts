@@ -4,7 +4,7 @@ import { getTournamentSchema } from "../validators/tournament.validator.js";
 import * as TournamentService from '../services/tournament.service.js';
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
-    const validationResult = await getTournamentSchema.safeParseAsync(req.params);
+    const validationResult = getTournamentSchema.safeParse(req.params);
 
     if (!validationResult.success) {
         const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
