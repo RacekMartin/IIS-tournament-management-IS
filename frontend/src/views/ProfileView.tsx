@@ -4,6 +4,8 @@ import { Pencil, Save, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import { Button, IconButton, LinkButton, ConfirmModal } from "../components/ui";
 import "./views.css";
 
+const API_BASE = "http://localhost:8000/api/v1";
+
 export type UserStat = {
   tournamentId: number;
   tournamentName: string;
@@ -51,7 +53,7 @@ export default function ProfileView() {
         setError(null);
 
         // 1) Fetch the user info
-        const res = await fetch(`http://localhost:4000/api/users/${userId}`);
+        const res = await fetch(`${API_BASE}/users/${userId}`);
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 
         const data: User = await res.json();
@@ -60,7 +62,7 @@ export default function ProfileView() {
         setUser(data);
 
         // 2) Fetch the user's tournament stats
-        const statsRes = await fetch(`http://localhost:4000/api/users/${userId}/stats`);
+        const statsRes = await fetch(`${API_BASE}/users/${userId}/stats`);
         if (statsRes.ok) {
           const statsData: UserStat[] = await statsRes.json();
           if (!cancelled) setStats(statsData);
@@ -89,7 +91,7 @@ export default function ProfileView() {
     if (!user) return;
 
     try {
-      const res = await fetch(`http://localhost:4000/api/users/${user.id}`, {
+      const res = await fetch(`${API_BASE}/users/${user.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(draft),
@@ -115,7 +117,7 @@ export default function ProfileView() {
     if (!user) return;
  
     try {
-      const res = await fetch(`http://localhost:4000/api/users/${user.id}/make-admin`, {
+      const res = await fetch(`${API_BASE}/users/${user.id}/make-admin`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" }
       });
@@ -135,7 +137,7 @@ export default function ProfileView() {
     if (!user) return;
     
     try {
-      const res = await fetch(`http://localhost:4000/api/users/${user.id}`, {
+      const res = await fetch(`${API_BASE}/users/${user.id}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" }
       });

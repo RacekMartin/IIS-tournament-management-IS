@@ -5,7 +5,7 @@ import { Button, IconButton, LinkButton, Pill, ConfirmModal } from "../component
 import "./views.css";
 import { useNavigate, useParams } from "react-router-dom";
 
-const API_BASE = "http://localhost:4000/api";
+const API_BASE = "http://localhost:8000/api/v1";
 const API_ORIGIN = new URL(API_BASE).origin;
 
 // Accepted logo upload types, matching the MIME allow-list on the backend.
