@@ -1,22 +1,25 @@
+
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
 import { db } from "../prisma/db.js";
 import { UPLOADS_DIR } from "./uploads.js";
-import apiRouter from "./routes/index.js";
+import router from './routes/index.js';
+
 
 const app = express();
-const PORT = Number(process.env.PORT ?? 4000);
 
 app.use(cors());
 app.use(express.json());
+const port = process.env.PORT ? process.env.PORT : 8000;
+
 app.use("/uploads", express.static(UPLOADS_DIR));
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-app.use("/api", apiRouter);
+app.use('/api/v1', router);
 
 // 404 handler
 app.use((_req, res) => {
@@ -29,8 +32,8 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
   res.status(500).json({ error: "Internal server error" });
 });
 
-app.listen(PORT, () => {
-  console.log(`API listening on http://localhost:${PORT}`);
+app.listen(port, () => {
+    console.log(`Listening on port http://localhost:${port}`);
 });
 
 // graceful shutdown
