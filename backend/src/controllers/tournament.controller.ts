@@ -3,8 +3,8 @@ import z from "zod";
 import { getTournamentSchema } from "../validators/tournament.validator.js";
 import * as TournamentService from '../services/tournament.service.js';
 
-async function getTournament(req: Request<{ tournamentId: number }>, res: Response, next: NextFunction) {
-    const validationResult = await getTournamentSchema.safeParseAsync(req.params.tournamentId);
+async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
+    const validationResult = await getTournamentSchema.safeParseAsync(req.params);
 
     if (!validationResult.success) {
         const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
@@ -14,7 +14,7 @@ async function getTournament(req: Request<{ tournamentId: number }>, res: Respon
     }
 
     try {
-        const tournamentData = TournamentService.handleGetTournament(validationResult.data.tournamentId);
+        const tournamentData = await TournamentService.handleGetTournament(validationResult.data.tournamentId);
         return res.status(200)
             .send({
                 data: {
