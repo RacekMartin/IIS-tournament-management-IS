@@ -52,7 +52,7 @@ async function getById(tournamentId: number) {
     });
 
     if (!tournament) {
-        throw new NotFoundError(`Team with ${tournamentId} not found`);
+        return undefined;
     }
 
     // some spread operator magic that basically deconstructs the tournament data
