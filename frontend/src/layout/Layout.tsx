@@ -6,7 +6,7 @@ import "./layout.css";
 export default function Layout() {
   const navigate = useNavigate();
 
-  // TODO: add login and stuff 
+  // TODO: add login and stuff
   const user = { username: "username"};
   const unreadCount = 3;
   const signOut = () => {
@@ -35,3 +35,4 @@ export default function Layout() {
     </div>
   );
 }
+

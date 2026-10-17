@@ -1,0 +1,281 @@
+/* Page content styles for the list/detail views.
+   Relies on the CSS variables defined in layout.css
+   (--primary, --primary-dark, --secondary, --accent, --text, --font-ui, --font-head). */
+
+/* ---------- Shared view layout ---------- */
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+/* Headings rendered directly inside the view body (detail pages use h1/h2). */
+.view__body h1 { font: 700 28px/1.1 var(--font-head); margin: 0; }
+.view__body h2 {
+  font: 600 15px var(--font-head);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin: 0;
+  opacity: .9;
+}
+
+/* ---------- Team ---------- */
+.team__top { display: flex; gap: 24px; align-items: flex-start; }
+.team__logo {
+  flex: none;
+  position: relative;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--secondary);
+  font: 700 32px var(--font-head);
+}
+.team__logo img { width: 100%; height: 100%; object-fit: cover; }
+.team__logo-spinner {
+  width: 36px;
+  height: 36px;
+  border: 4px solid rgba(10, 74, 51, .25);
+  border-top-color: var(--secondary);
+  border-radius: 50%;
+  animation: team-logo-spin .8s linear infinite;
+}
+@keyframes team-logo-spin { to { transform: rotate(360deg); } }
+.team__info { flex: 1; min-width: 0; display: grid; gap: 14px; }
+.team__desc {
+  background: var(--primary-dark);
+  border-radius: 12px;
+  padding: 14px 16px;
+  min-height: 96px;
+  line-height: 1.5;
+}
+.team__desc--edit { display: grid; gap: 12px; align-content: start; }
+.team__input {
+  font: inherit;
+  color: var(--text);
+  background: var(--primary);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 10px 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.team__input::placeholder { opacity: .6; }
+.team__textarea { resize: vertical; min-height: 96px; }
+.team__edit-error { color: #ff9e9e; margin: 0; }
+.team__logo-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px;
+  text-align: center;
+  color: var(--text);
+  background: rgba(10, 74, 51, .65);
+  cursor: pointer;
+  font: 600 13px var(--font-ui);
+  transition: background .15s;
+}
+.team__logo-overlay:hover { background: rgba(10, 74, 51, .85); }
+.team__logo-overlay svg { width: 20px; height: 20px; }
+.team__logo-overlay-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  opacity: .8;
+  font-weight: 500;
+}
+.team__members { margin-top: 28px; display: grid; gap: 10px; }
+.member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--primary-dark);
+  border-radius: 12px;
+  padding: 8px 8px 8px 16px;
+}
+.member__name { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+/* ---------- User ---------- */
+.user__top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.user__fields { display: grid; gap: 10px; }
+.user__last { font: 700 28px/1.1 var(--font-head); }
+.user__email { opacity: .85; }
+.user__stats { margin-top: 32px; display: grid; gap: 10px; }
+.stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--primary-dark);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.stat__pos { font: 600 15px var(--font-head); color: var(--accent); white-space: nowrap; }
+
+/* ---------- Inbox ---------- */
+.inbox { display: grid; gap: 14px; margin-top: 20px; }
+.msg { background: var(--primary-dark); border-radius: 14px; padding: 14px 16px 16px; }
+.msg--new { border-left: 4px solid var(--accent); }
+.msg__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.msg__title { display: flex; align-items: center; gap: 10px; font: 600 17px var(--font-head); }
+.msg__body { background: var(--primary); border-radius: 10px; padding: 12px 14px; line-height: 1.5; min-height: 64px; }
+
+/* ---------- Profile (2x size) ---------- */
+.profile { font-size: 32px; padding: 56px 64px; }
+
+.profile h1 { font-size: 56px; }
+.profile .user__last { font-size: 56px; }
+.profile h2 { font-size: 35px; }
+.profile .stat__pos { font-size: 30px; }
+
+.profile .title-row { gap: 20px; }
+.profile .user__top { gap: 32px; }
+.profile .user__fields { gap: 20px; }
+.profile .actions { gap: 16px; }
+.profile .user__stats { margin-top: 64px; gap: 20px; }
+.profile .list { gap: 16px; }
+.profile .stat { gap: 24px; padding: 24px 32px; border-radius: 24px; }
+
+.profile .btn { font-size: 28px; padding: 14px 28px; gap: 14px; border-radius: 16px; height: 68px; }
+.profile .link { font-size: 32px; }
+.profile .icon-btn { width: 68px; height: 68px; border-radius: 16px; }
+.profile .icon-btn--sm { width: 60px; height: 60px; }
+
+.profile .btn svg { width: 32px; height: 32px; }
+.profile .icon-btn svg { width: 36px; height: 36px; }
+.profile .icon-btn--sm svg { width: 32px; height: 32px; }
+
+.profile .user__input {
+  font: inherit;
+  color: var(--text);
+  background: var(--primary-dark);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.profile .user__input::placeholder { opacity: .6; }
+
+/* ---------- Team (1.5x size) ---------- */
+.team { font-size: 24px; padding: 42px 48px; }
+
+.team h1 { font-size: 42px; }
+.team h2 { font-size: 23px; }
+
+.team .row-between { gap: 18px; }
+.team .title-row { gap: 15px; }
+.team .actions { gap: 12px; }
+.team .list { gap: 12px; }
+
+.team .team__top { gap: 36px; }
+.team .team__logo { width: 192px; height: 192px; font-size: 48px; }
+.team .team__info { gap: 21px; }
+.team .team__desc { border-radius: 18px; padding: 21px 24px; min-height: 144px; }
+.team .team__desc--edit { gap: 15px; }
+.team .team__input { border-radius: 18px; padding: 14px 20px; }
+.team .team__textarea { min-height: 120px; }
+.team .team__logo-overlay { gap: 6px; padding: 16px; font-size: 17px; }
+.team .team__logo-overlay svg { width: 26px; height: 26px; }
+.team .team__logo-overlay-name { font-size: 15px; }
+.team .team__members { margin-top: 42px; gap: 15px; }
+.team .member { gap: 15px; border-radius: 18px; padding: 12px 12px 12px 24px; min-height: 69px; }
+.team .member__name { gap: 15px; }
+
+.team .btn { font-size: 21px; padding: 11px 21px; gap: 11px; border-radius: 12px; height: 51px; }
+.team .btn--sm { font-size: 20px; padding: 8px 15px; height: 45px; }
+.team .link { font-size: 24px; }
+.team .pill { font-size: 17px; padding: 6px 12px; }
+.team .icon-btn { width: 51px; height: 51px; border-radius: 12px; }
+.team .icon-btn--sm { width: 45px; height: 45px; }
+
+.team .btn svg { width: 24px; height: 24px; }
+.team .icon-btn svg { width: 27px; height: 27px; }
+.team .icon-btn--sm svg { width: 24px; height: 24px; }
+
+/* ---------- Modal (rendered via portal, outside .team) ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 30, 20, .6);
+}
+.modal {
+  width: min(440px, 100%);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--primary);
+  border: 1px solid var(--accent);
+  border-radius: 18px;
+  padding: 20px;
+  color: var(--text);
+  font: 500 16px var(--font-ui);
+}
+.modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.modal__head h2 {
+  font: 600 20px var(--font-head);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  margin: 0;
+  opacity: .9;
+}
+.modal__search {
+  font: inherit;
+  color: var(--text);
+  background: var(--primary-dark);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 8px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+.modal__search::placeholder { opacity: .6; }
+.modal__limit { color: #ff9e9e; margin: 0 0 12px; }
+.modal__empty { color: var(--text); opacity: .7; margin: 0; }
+.modal__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 262px; /* ~5 rows visible, scroll for the rest */
+  overflow-y: auto;
+}
+.modal__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--primary-dark);
+  border-radius: 12px;
+  padding: 8px 8px 8px 16px;
+}
+.modal__name { flex: 1; min-width: 0; }
+.modal__added {
+  font: 700 12px/1 var(--font-ui);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  opacity: .8;
+}
+
+@media (max-width: 560px) {
+  .view__body { padding: 20px; }
+  .team__top { flex-direction: column; align-items: center; }
+  .team__info { width: 100%; }
+}

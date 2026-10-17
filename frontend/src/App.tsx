@@ -5,6 +5,7 @@ import UsersView from "./views/UsersView";
 import MatchesView from "./views/MatchesView";
 import InboxView from "./views/InboxView";
 import ProfileView from "./views/ProfileView";
+import TeamView from "./views/TeamView";
 
 function App() {
   return (
@@ -16,7 +17,8 @@ function App() {
           <Route path="users" element={<UsersView />} />
           <Route path="matches" element={<MatchesView />} />
           <Route path="inbox" element={<InboxView />} />
-          <Route path="profile" element={<ProfileView />} />
+          <Route path="profile/:userId" element={<ProfileView />} />
+          <Route path="team/:teamId" element={<TeamView />} />
           <Route path="*" element={<Navigate to="/tournaments" replace />} />
         </Route>
       </Routes>
