@@ -1,0 +1,100 @@
+/* Shared button/pill/link primitives.
+   Relies on the CSS variables defined in layout.css
+   (--primary, --primary-dark, --secondary, --accent, --text, --font-ui). */
+
+.btn,
+.icon-btn {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background .15s;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  font: 600 14px var(--font-ui);
+  height: 34px; /* match .icon-btn */
+}
+.btn--sm { padding: 5px 10px; font-size: 13px; height: 30px; } /* match .icon-btn--sm */
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+}
+.icon-btn--sm { width: 30px; height: 30px; }
+
+.btn:hover,
+.icon-btn:hover { background: var(--primary-dark); }
+
+.btn:disabled,
+.icon-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.btn:disabled:hover,
+.icon-btn:disabled:hover { background: transparent; }
+
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  font: 500 16px var(--font-ui);
+  color: var(--text);
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--accent);
+}
+
+.pill {
+  font: 700 11px/1 var(--font-ui);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--secondary);
+}
+
+/* ---------- Confirm modal (confirmation dialog for destructive actions) ---------- */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 30, 20, .6);
+}
+.confirm-modal {
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--primary);
+  border: 1px solid var(--accent);
+  border-radius: 18px;
+  padding: 20px;
+  color: var(--text);
+  font: 500 16px var(--font-ui);
+}
+.confirm-modal__title {
+  font: 600 20px var(--font-head);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  margin: 0;
+  opacity: .9;
+}
+.confirm-modal__message { margin: 0; line-height: 1.5; }
+.confirm-modal__actions { display: flex; justify-content: flex-end; gap: 10px; }
