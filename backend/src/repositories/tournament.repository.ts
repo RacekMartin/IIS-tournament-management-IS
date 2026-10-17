@@ -1,5 +1,5 @@
 import { db } from "../../prisma/db.js";
-import { ServerError } from "../errors/errors.js";
+import { NotFoundError, ServerError } from "../errors/errors.js";
 
 async function create() {
 
@@ -52,7 +52,7 @@ async function getById(tournamentId: number) {
     });
 
     if (!tournament) {
-        return undefined;
+        throw new NotFoundError(`Team with ${tournamentId} not found`);
     }
 
     // some spread operator magic that basically deconstructs the tournament data
