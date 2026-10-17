@@ -1,0 +1,13 @@
+import * as TournamentRepository from '../repositories/tournament.repository.js';
+
+async function handleGetTournament(tournamentId: number) {
+    try {
+        const tournament = TournamentRepository.getById(tournamentId);
+        return tournament;
+    } catch (error) {
+        throw error; // propagate errors thrown in repository layer
+    }
+}
+
+
+export {handleGetTournament};
