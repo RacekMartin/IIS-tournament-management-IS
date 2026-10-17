@@ -11,10 +11,6 @@ router.use("/users", usersRouter);
 router.use("/teams", teamsRouter);
 router.use('/auth', authRouter);
 
-const router = Router();
-
-router.use('/auth', authRouter);
-
 
 // error handling middleware
 router.use(errorMiddleware);
