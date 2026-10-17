@@ -123,6 +123,8 @@ model TeamMember {
   userId Int @map("user_id")
   teamId Int @map("team_id")
 
+  permittedToJoin Boolean @map("permitted_to_join")
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
