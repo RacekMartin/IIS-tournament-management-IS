@@ -1,4 +1,4 @@
-import z, { number } from "zod";
+import z from "zod";
 
 export const getTournamentSchema = z.object({
     tournamentId: z.number().positive()
