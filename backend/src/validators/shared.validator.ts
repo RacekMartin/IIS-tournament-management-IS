@@ -1,7 +1,11 @@
 import z from "zod";
 
-export const idSchema = z.object({
-    tournamentId: z.coerce.number().int().positive()
+export const idSchema = z.coerce.number().int().positive();
+
+export const tournamentIdParamsSchema = z.object({
+    tournamentId: idSchema,
 });
 
-export type idSchema = z.infer<typeof idSchema>;
+export const userIdBodySchema = z.object({
+    userId: idSchema,
+});

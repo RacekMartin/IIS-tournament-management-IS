@@ -1,8 +1,8 @@
 import type { Response, Request, NextFunction } from "express";
 import z from "zod";
-import { idSchema } from "../validators/shared.validator.js";
+import { tournamentIdParamsSchema, userIdBodySchema } from "../validators/shared.validator.js";
 import * as TournamentService from '../services/tournament.service.js';
-import { AuthenticationError } from "../errors/errors.js";
+import { AuthenticationError, AuthorizationError } from "../errors/errors.js";
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
     const requestStartedAt = performance.now();
@@ -12,7 +12,7 @@ async function getTournament(req: Request<{ tournamentId: string }>, res: Respon
         );
     });
 
-    const validationResult = idSchema.safeParse(req.params);
+    const validationResult = tournamentIdParamsSchema.safeParse(req.params);
 
     if (!validationResult.success) {
         const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
@@ -36,21 +36,19 @@ async function getTournament(req: Request<{ tournamentId: string }>, res: Respon
 
 async function requestJoinUser(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
 
-    let validationResult = idSchema.safeParse(req.params);
+    const validationResult = tournamentIdParamsSchema.safeParse(req.params);
     if (!validationResult.success) {
         const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
         return res.status(400).json({
             errors
         });
     }
+    const validTournamentId = validationResult.data.tournamentId;
 
-    const validTournamentId: number = validationResult.data.tournamentId;
-    validationResult = idSchema.safeParse(req.body);
-    if (!validationResult.success) {
-        const errors = z.treeifyError(validationResult.error).properties
-        return res.status(400).json({
-            errors
-        });
+    const bodyValidationResult = userIdBodySchema.safeParse(req.body);
+    if (!bodyValidationResult.success) {
+        const errors = z.treeifyError(bodyValidationResult.error).properties;
+        return res.status(400).json({ errors });
     }
 
     // this is only a form of defensive programming - this case should not happen if auth middleware was used properly
@@ -59,13 +57,18 @@ async function requestJoinUser(req: Request<{ tournamentId: string }>, res: Resp
         return;
     }
 
+    if (bodyValidationResult.data.userId !== req.userId) {
+        next(new AuthorizationError());
+        return;
+    }
+
     try {
-        await TournamentService.handleRequestJoinUser(validTournamentId, req.userId);
+        await TournamentService.handleRequestJoinUser(validTournamentId, bodyValidationResult.data.userId);
         return res.status(201).send();
     } catch (error) {
         next(error);
-    }  
+    }
 
 }
 
-export { getTournament, requestJoinUser, requestJoinTeam };
+export { getTournament, requestJoinUser };
