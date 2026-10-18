@@ -4,6 +4,7 @@ import * as TournamentController from '../controllers/tournament.controller.js';
 const tournamentRouter = Router();
 
 tournamentRouter.get('/:tournamentId', TournamentController.getTournament);
-tournamentRouter.post('/request-join/:tournamentId', TournamentController.requestJoin);
+tournamentRouter.post('/request-join-user/:tournamentId', TournamentController.requestJoinUser);
+tournamentRouter.post('/request-join-team/:tournamentId', TournamentController.requestJoinTeam);
 
 export default tournamentRouter;
