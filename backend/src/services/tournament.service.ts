@@ -1,4 +1,5 @@
 import { ConflictError, NotFoundError, ServerError } from '../errors/errors.js';
+import { TournamentState } from '../generated/prisma/enums.js';
 import * as TournamentRepository from '../repositories/tournament.repository.js';
 
 async function handleGetTournament(tournamentId: number) {
@@ -17,17 +18,45 @@ async function handleGetTournament(tournamentId: number) {
 
 async function handleRequestJoinUser(tournamentId: number, userId: number) {
 
-    const data = await TournamentRepository.getParticipantCountAndLimit(tournamentId);
-
+    const data = await TournamentRepository.getTournamentJoinInfo(tournamentId);
     if (!data) {
         throw new NotFoundError('tournament not found');
     }
-    
+
+    if (data.isTeamTournament) {
+        throw new ConflictError('cannot join a team tournament as a single user');
+    }
+    if (data.state !== TournamentState.CREATED) {
+        throw new ConflictError('tournament is not accepting join requests');
+    }
     if (data._count.participants >= data.maxParticipants) {
         throw new ConflictError('maximum number of participants reached');
     }
 
     const participantReq = await TournamentRepository.createUserParticipantionRequest(tournamentId, userId);
+    if (!participantReq) {
+        throw new ServerError('unable to create participation request');
+    }
+}
+
+async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
+
+    const data = await TournamentRepository.getTournamentJoinInfo(tournamentId);
+    if (!data) {
+        throw new NotFoundError('tournament not found');
+    }
+
+    if (!data.isTeamTournament) {
+        throw new ConflictError('cannot join a user tournament as a team');
+    }
+    if (data.state !== TournamentState.CREATED) {
+        throw new ConflictError('tournament is not accepting join requests');
+    }
+    if (data._count.participants >= data.maxParticipants) {
+        throw new ConflictError('maximum number of participants reached');
+    }
+
+    const participantReq = await TournamentRepository.createTeamParticipantionRequest(tournamentId, teamId);
 
     if (!participantReq) {
         throw new ServerError('unable to create participation request');
@@ -35,4 +64,5 @@ async function handleRequestJoinUser(tournamentId: number, userId: number) {
 }
 
 
-export { handleGetTournament, handleRequestJoinUser };
+
+export { handleGetTournament, handleRequestJoinUser, handleRequestJoinTeam };
