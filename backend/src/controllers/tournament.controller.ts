@@ -1,10 +1,12 @@
 import type { Response, Request, NextFunction } from "express";
 import z from "zod";
-import { tournamentIdParamsSchema, userIdBodySchema } from "../validators/shared.validator.js";
+import { teamIdBodySchema, tournamentIdParamsSchema, userIdBodySchema } from "../validators/shared.validator.js";
 import * as TournamentService from '../services/tournament.service.js';
 import { AuthenticationError, AuthorizationError } from "../errors/errors.js";
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
+
+    // todo: deleted before submitting the project
     const requestStartedAt = performance.now();
     res.once("finish", () => {
         console.info(
@@ -71,4 +73,29 @@ async function requestJoinUser(req: Request<{ tournamentId: string }>, res: Resp
 
 }
 
-export { getTournament, requestJoinUser };
+async function requestJoinTeam(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
+    const validationResult = tournamentIdParamsSchema.safeParse(req.params);
+    if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
+        return res.status(400).json({
+            errors
+        });
+    }
+    const validTournamentId = validationResult.data.tournamentId;
+
+    const bodyValidationResult = teamIdBodySchema.safeParse(req.body);
+    if (!bodyValidationResult.success) {
+        const errors = z.treeifyError(bodyValidationResult.error).properties;
+        return res.status(400).json({ errors });
+    }
+
+    // this is only a form of defensive programming - this case should not happen if auth middleware was used properly
+    try {
+        await TournamentService.handleRequestJoinTeam(validTournamentId, bodyValidationResult.data.teamId);
+        return res.status(201).send();
+    } catch (error) {
+        next(error);
+    }
+}
+
+export { getTournament, requestJoinUser, requestJoinTeam };
