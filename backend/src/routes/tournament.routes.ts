@@ -4,12 +4,19 @@ import { authenticationMiddleware } from "../middleware/authentication.middlewar
 
 const tournamentRouter = Router();
 
-tournamentRouter.get('/:tournamentId', TournamentController.getTournament);
+tournamentRouter.get(
+    '/:tournamentId', 
+    TournamentController.getTournament
+);
 tournamentRouter.post(
     '/request-join-user/:tournamentId',
     authenticationMiddleware,
     TournamentController.requestJoinUser,
 );
-// tournamentRouter.post('/request-join-team/:tournamentId', TournamentController.requestJoinTeam);
+tournamentRouter.post(
+    '/request-join-team/:tournamentId',
+    authenticationMiddleware,
+    TournamentController.requestJoinTeam
+);
 
 export default tournamentRouter;
