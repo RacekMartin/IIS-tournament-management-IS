@@ -27,7 +27,7 @@ async function handleRequestJoinUser(tournamentId: number, userId: number) {
         throw new ConflictError('maximum number of participants reached');
     }
 
-    const participantReq = TournamentRepository.createUserParticipantionRequest(tournamentId, userId);
+    const participantReq = await TournamentRepository.createUserParticipantionRequest(tournamentId, userId);
 
     if (!participantReq) {
         throw new ServerError('unable to create participation request');
