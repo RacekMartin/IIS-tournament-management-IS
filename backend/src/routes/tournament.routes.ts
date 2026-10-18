@@ -1,6 +1,7 @@
 import { Router } from "express";
 import * as TournamentController from '../controllers/tournament.controller.js';
 import { authenticationMiddleware } from "../middleware/authentication.middleware.js";
+import { tournamentAdminMiddleware } from "../middleware/tournamentAdmin.middleware.js";
 
 const tournamentRouter = Router();
 
@@ -17,6 +18,12 @@ tournamentRouter.post(
     '/request-join-team/:tournamentId',
     authenticationMiddleware,
     TournamentController.requestJoinTeam
+);
+tournamentRouter.patch(
+    '/:tournamentId',
+    authenticationMiddleware,
+    tournamentAdminMiddleware,
+    TournamentController.updateTournament
 );
 
 export default tournamentRouter;
