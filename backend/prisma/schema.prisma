@@ -100,12 +100,13 @@ model InboxMessage {
 }
 
 model Team {
-  id           Int     @id @default(autoincrement()) @map("team_id")
-  name         String  @unique @map("team_name") @db.VarChar(50)
-  description  String? @map("team_description") @db.VarChar(255)
-  logo         String? @map("team_logo") @db.VarChar(255)
-  membersLimit Int     @map("members_limit")
-  isDeleted    Boolean @default(false) @map("is_deleted")
+  id            Int     @id @default(autoincrement()) @map("team_id")
+  name          String  @unique @map("team_name") @db.VarChar(50)
+  description   String? @map("team_description") @db.VarChar(255)
+  logo          String? @map("team_logo") @db.VarChar(255)
+  membersLimit  Int     @map("members_limit")
+  isDeleted     Boolean @default(false) @map("is_deleted")
+  autoApproveOn Boolean @default(false) @map("auto_approve_on")
 
   creatorId Int  @map("creator_id")
   creator   User @relation("TeamCreator", fields: [creatorId], references: [id])
@@ -142,6 +143,7 @@ model Tournament {
   teamSize         Int?            @map("max_team_size") // Specified only for team tournaments
   permitted        Boolean         @default(false)
   state            TournamentState @default(CREATED) @map("current_state")
+  autoApproveOn    Boolean         @default(false) @map("auto_approve_on")
 
   creatorId Int  @map("creator_id")
   creator   User @relation(fields: [creatorId], references: [id])
