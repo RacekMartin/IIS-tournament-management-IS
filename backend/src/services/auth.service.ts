@@ -1,7 +1,9 @@
 import bcrypt from 'bcrypt';
+import { createHash } from 'crypto';
 import jwt, { type Secret } from 'jsonwebtoken';
-import * as UserRepository from '../repositories/user.repository.js'
-import { AuthenticationError, ConflictError, ServerError, ValidationError } from '../errors/errors.js';
+import * as UserRepository from '../repositories/user.repository.js';
+import * as RefreshTokenRepository from '../repositories/refreshToken.repository.js';
+import { AppError, AuthenticationError, ConflictError, ServerError, ValidationError } from '../errors/errors.js';
 import { type LoginInput, type RegisterInput } from '../validators/auth.validator.js';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 
@@ -9,13 +11,12 @@ const SALT_ROUNDS: number = 12;
 const JWT_ACCESS_SECRET: Secret | undefined = process.env.JWT_ACCESS_SECRET;
 const JWT_REFRESH_SECRET: Secret | undefined = process.env.JWT_REFRESH_SECRET;
 
-// jwt secret checks
-if (!JWT_ACCESS_SECRET) {
-    throw new Error('JWT_ACCESS_SECRET is not configured');
-}
-if (!JWT_REFRESH_SECRET) {
-    throw new Error('JWT_REFRESH_SECRET is not configured');
-}
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+type Tokens = {
+    refreshToken: string
+    accessToken: string
+};
 
 
 async function handleRegistration(userData: RegisterInput) {
@@ -37,29 +38,38 @@ async function handleRegistration(userData: RegisterInput) {
             email: userData.email,
             passwordHash: passHash,
         });
+
+        const tokens: Tokens | undefined = await provideTokens(user.id);
+        if (!tokens) {
+            throw new ServerError('failed to create token in registration');
+        }
+
         return {
             user,
-            refreshToken: await provideRefreshJWT(),
-            accessToken: await provideAccessJWT(),
+            refreshToken: tokens.refreshToken,
+            accessToken: tokens.accessToken,
         }
     } catch (error) {
         if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
             throw new ConflictError('db constraints failed');
         }
-        throw new ServerError('password hashing failed')
+        throw new ServerError('registration failed due to a server error');
     }
 }
 
 async function handleLogin(userData: LoginInput) {
 
     const user = await UserRepository.getByEmail(userData.email);
+
     if (!user) {
-        throw new AuthenticationError('invalid credentials - email');
+        throw new AuthenticationError();
     }
 
     if (!await bcrypt.compare(userData.password, user.passwordHash)) {
-        throw new AuthenticationError('invalid credentials - password');
+        throw new AuthenticationError();
     }
+
+    const tokens = await provideTokens(user.id);
 
     return {
         user: {
@@ -69,18 +79,88 @@ async function handleLogin(userData: LoginInput) {
             lastName: user.lastName,
             isAdmin: user.isAdmin
         },
-        refreshToken: await provideRefreshJWT(),
-        accessToken: await provideAccessJWT()
+        refreshToken: tokens.refreshToken,
+        accessToken: tokens.accessToken,
     }
 
 }
 
-async function provideRefreshJWT() {
-    return 'refresh token placeholder'
+async function handleLogout(refreshToken: string) {
+    try {
+        if (!JWT_REFRESH_SECRET) {
+            throw new ServerError('JWT_REFRESH_SECRET is not configured');
+        }
+
+        jwt.verify(refreshToken, JWT_REFRESH_SECRET);
+        const tokenHash = hashToken(refreshToken);
+
+        await RefreshTokenRepository.revokeToken(tokenHash);
+
+    } catch (error) {
+        if (error instanceof jwt.JsonWebTokenError) {
+            throw new AuthenticationError();
+        } else if (error instanceof AppError) {
+            throw error;
+        } else {
+            throw new ServerError('logout failed');
+        }
+    }
 }
 
-async function provideAccessJWT() {
-    return 'access token placeholder'
+async function handleRefresh(refreshToken: string | undefined) {
+    if (!refreshToken) {
+        throw new AuthenticationError();
+    }
+
+    try {
+        if (!JWT_REFRESH_SECRET) {
+            throw new ServerError('JWT_REFRESH_SECRET is not configured');
+        }
+
+        jwt.verify(refreshToken, JWT_REFRESH_SECRET);
+
+        const tokenHash = hashToken(refreshToken);
+        const dbToken = await RefreshTokenRepository.getByHash(tokenHash);
+
+        if (!dbToken || dbToken.expiresAt <= new Date(Date.now())) {
+            throw new AuthenticationError();
+        } else if (dbToken.revoked) { // possible token hijack - revoke all tokens for safety
+            await RefreshTokenRepository.revokeAllUsersTokens(dbToken.userId);
+            throw new AuthenticationError();
+        }
+
+        await RefreshTokenRepository.revokeToken(tokenHash);
+
+        return await provideTokens(dbToken.userId);
+    } catch (error) {
+        if (error instanceof jwt.JsonWebTokenError) {
+            throw new AuthenticationError();
+        } else if (error instanceof AppError) {
+            throw error; // propagate thrown error from the try block to the controller
+        }
+    }
 }
 
-export { handleRegistration, handleLogin, provideAccessJWT, provideRefreshJWT };
+// HELPERS
+
+async function provideTokens(userId: number) {
+    const userIdStr = userId.toString();
+
+    if (!JWT_REFRESH_SECRET) {
+        throw new ServerError('JWT_REFRESH_SECRET is not configured');
+    }
+
+    const refreshToken = jwt.sign({ userIdStr }, JWT_REFRESH_SECRET, { expiresIn: "15d" });
+    await RefreshTokenRepository.create(hashToken(refreshToken), userId);
+
+    if (!JWT_ACCESS_SECRET) {
+        throw new ServerError('JWT_ACCESS_SECRET is not configured');
+    }
+
+    // same thing as with the refresh token
+    const accessToken = jwt.sign({ userIdStr }, JWT_ACCESS_SECRET, { expiresIn: "15m" });
+
+    return { refreshToken, accessToken }
+}
+
+export { handleRegistration, handleLogin, handleLogout, handleRefresh };

@@ -1,7 +1,7 @@
-
-import "dotenv/config";
+import 'dotenv/config';
+import express from 'express';
+import cookieParser from 'cookie-parser';
 import cors from "cors";
-import express from "express";
 import { db } from "../prisma/db.js";
 import { UPLOADS_DIR } from "./uploads.js";
 import router from './routes/index.js';
@@ -9,6 +9,7 @@ import router from './routes/index.js';
 
 const app = express();
 
+app.use(cookieParser());
 app.use(cors());
 app.use(express.json());
 const port = process.env.PORT ? process.env.PORT : 8000;

@@ -1,7 +1,10 @@
 import type { Response, Request, NextFunction } from 'express';
+import z from 'zod';
+
 import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from '../validators/auth.validator.js';
 import * as AuthService from '../services/auth.service.js';
-import z from 'zod';
+import { ServerError } from '../errors/errors.js';
+
 
 async function register(req: Request, res: Response, next: NextFunction) {
     const validationResult = registerSchema.safeParse(req.body);
@@ -20,7 +23,7 @@ async function register(req: Request, res: Response, next: NextFunction) {
 
         return res.status(200)
             .cookie("refreshToken", data.refreshToken, {
-                path: '/api/v1/auth/refresh',
+                path: '/api/v1/auth',
                 secure: process.env.NODE_ENV === 'production',
                 httpOnly: true,
                 sameSite: 'strict',
@@ -53,7 +56,7 @@ async function login(req: Request, res: Response, next: NextFunction) {
         const data = await AuthService.handleLogin(userData);
         return res.status(200)
             .cookie("refreshToken", data.refreshToken, {
-                path: '/api/v1/auth/refresh',
+                path: '/api/v1/auth',
                 secure: process.env.NODE_ENV === 'production',
                 httpOnly: true,
                 sameSite: 'strict',
@@ -70,12 +73,47 @@ async function login(req: Request, res: Response, next: NextFunction) {
     }
 }
 
-function logout() {
+async function logout(req: Request, res: Response, next: NextFunction) {
+    try {
+        const refreshToken: string | undefined = req.cookies.refreshToken;
+        if (!refreshToken) { // user is basically logged out
+            return res.status(200).send();
+        }
 
+        await AuthService.handleLogout(refreshToken);
+
+        return res.status(200).clearCookie('refreshToken', { path: '/api/v1/auth' }).send();
+    } catch (error) {
+        next(error);
+    }
 }
 
-function refresh() {
+async function refresh(req: Request, res: Response, next: NextFunction) {
+    const refreshToken: string | undefined = req.cookies.refreshToken
 
+    try {
+        const tokens = await AuthService.handleRefresh(refreshToken);
+
+        if (!tokens) {
+            throw new ServerError('unable to provide tokens');
+        }
+
+        return res.status(200)
+            .cookie("refreshToken", tokens.refreshToken, {
+                path: '/api/v1/auth',
+                secure: process.env.NODE_ENV === 'production',
+                httpOnly: true,
+                sameSite: 'strict',
+                maxAge: 1296000000 // 15 days in ms
+            })
+            .send({
+                data: {
+                    accessToken: tokens.accessToken
+                }
+            });
+    } catch (error) {
+        next(error);
+    }
 }
 
 export { register, login, logout, refresh };

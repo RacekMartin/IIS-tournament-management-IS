@@ -6,7 +6,6 @@ import type { NextFunction, Request, Response } from "express";
 export const errorMiddleware = (err: AppError, req: Request, res: Response, next: NextFunction) => {
     res.status(err.statusCode)
         .send({
-            status: 'error',
             message: err.message,
         });
 }
