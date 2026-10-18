@@ -5,51 +5,74 @@ async function create() {
 
 }
 
-// get all tournament info alongside the participant and match info
-// to provide data for the tournament view
-async function getById(tournamentId: number) {
+async function isTeamTournamet(tournamentId: number): Promise<undefined | boolean> {
     const tournament = await db.tournament.findFirst({
         where: {
             id: tournamentId
-        },
-        include: {
-            creator: true,
-            matches: true,
-            participants: {
-                where: {
-                    canParticipate: true
-                },
-                include: {
-                    user: {
-                        select: {
-                            id: true,
-                            firstName: true,
-                            lastName: true
-                        }
+        }
+    });
+
+    if (!tournament) {
+        return undefined;
+    }
+
+    return tournament.isTeamTournament;
+}
+
+// get all tournament info alongside the participant and match info
+// to provide data for the tournament view
+async function getById(tournamentId: number) {
+    const queryStartedAt = performance.now();
+    let tournament;
+
+    try {
+        tournament = await db.tournament.findFirst({
+            where: {
+                id: tournamentId
+            },
+            include: {
+                creator: true,
+                matches: true,
+                participants: {
+                    where: {
+                        canParticipate: true
                     },
-                    team: {
-                        select: {
-                            id: true,
-                            name: true,
-                            logo: true,
-                            leader: {
-                                select: {
-                                    id: true,
-                                    firstName: true,
-                                    lastName: true
-                                }
-                            },
-                            _count: {
-                                select: {
-                                    members: true
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                firstName: true,
+                                lastName: true
+                            }
+                        },
+                        team: {
+                            select: {
+                                id: true,
+                                name: true,
+                                logo: true,
+                                leader: {
+                                    select: {
+                                        id: true,
+                                        firstName: true,
+                                        lastName: true
+                                    }
+                                },
+                                _count: {
+                                    select: {
+                                        members: true
+                                    }
                                 }
                             }
                         }
                     }
-                }
+                },
             }
-        }
-    });
+        });
+    } finally {
+        console.info(
+            `[tournament] Database query for ${tournamentId} took ${Math.round(performance.now() - queryStartedAt)}ms`,
+        );
+    }
 
     if (!tournament) {
         return undefined;

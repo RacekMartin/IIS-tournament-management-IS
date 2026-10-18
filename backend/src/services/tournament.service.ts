@@ -3,7 +3,7 @@ import * as TournamentRepository from '../repositories/tournament.repository.js'
 
 async function handleGetTournament(tournamentId: number) {
     try {
-        const tournament = TournamentRepository.getById(tournamentId);
+        const tournament = await TournamentRepository.getById(tournamentId);
 
         if (!tournament) {
             throw new NotFoundError(`tournament with ${tournamentId} id not found`);
@@ -15,5 +15,9 @@ async function handleGetTournament(tournamentId: number) {
     }
 }
 
+async function handleRequestJoin(tournamentId: number, reqMadeById: number) {
+    
+}
 
-export {handleGetTournament};
+
+export { handleGetTournament, handleRequestJoin };

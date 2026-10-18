@@ -1,10 +1,19 @@
 import type { Response, Request, NextFunction } from "express";
 import z from "zod";
-import { getTournamentSchema } from "../validators/tournament.validator.js";
+import { idSchema } from "../validators/shared.validator.js";
 import * as TournamentService from '../services/tournament.service.js';
+import { id } from "zod/locales";
+import { AuthenticationError } from "../errors/errors.js";
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
-    const validationResult = getTournamentSchema.safeParse(req.params);
+    const requestStartedAt = performance.now();
+    res.once("finish", () => {
+        console.info(
+            `[tournament] GET /${req.params.tournamentId} responded with ${res.statusCode} in ${Math.round(performance.now() - requestStartedAt)}ms`,
+        );
+    });
+
+    const validationResult = idSchema.safeParse(req.params);
 
     if (!validationResult.success) {
         const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
@@ -26,5 +35,34 @@ async function getTournament(req: Request<{ tournamentId: string }>, res: Respon
     }
 }
 
+async function requestJoin(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
 
-export { getTournament };
+    let validationResult = idSchema.safeParse(req.params);
+    if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties // provides a cleaner message
+        return res.status(400).json({
+            errors
+        });
+    }
+
+    const validTournamentId: number = validationResult.data.tournamentId;
+
+    validationResult = idSchema.safeParse(req.body);
+    if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties
+        return res.status(400).json({
+            errors
+        });
+    }
+
+    // this is only a form of defensive programming - this case should not happen if auth middleware was user properly
+    if (!req.userId) {
+        next(new AuthenticationError());
+        return;
+    }
+
+    TournamentService.handleRequestJoin(validTournamentId, req.userId);
+}
+
+
+export { getTournament, requestJoin };
