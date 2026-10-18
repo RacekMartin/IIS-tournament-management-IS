@@ -1,6 +1,10 @@
-import { ConflictError, NotFoundError, ServerError } from '../errors/errors.js';
+import { ConflictError, NotFoundError, ServerError, ValidationError } from '../errors/errors.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { TournamentState } from '../generated/prisma/enums.js';
 import * as TournamentRepository from '../repositories/tournament.repository.js';
+import type { TournamentUpdateInput } from '../validators/tournament.validator.js';
+
+const MINIMUM_TEAM_SIZE = 2;
 
 async function handleGetTournament(tournamentId: number) {
     try {
@@ -63,6 +67,29 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
     }
 }
 
+async function handleUpdateTournament(tournamentId: number, dataToUpdate: TournamentUpdateInput) {
+    // if the user decides to change tournament type to team tournament team size needs to be provided as well
+    // and has to be greater than MINIMUM_TEAM_SIZE
+    if (dataToUpdate.isTeamTournament !== undefined && dataToUpdate.isTeamTournament === true) {
+        if (dataToUpdate.teamSize === undefined) {
+            throw new ValidationError('team tournaments need to have team size specified');
+        }
+        if (dataToUpdate.teamSize < MINIMUM_TEAM_SIZE) {
+            throw new ValidationError(`team size has to be atleas ${MINIMUM_TEAM_SIZE}`);
+        }
+    } else if (dataToUpdate.isTeamTournament !== undefined && dataToUpdate.isTeamTournament === false) {
+        if (dataToUpdate.teamSize !== undefined) {
+            throw new ValidationError('user tournaments cannot have a team size specified');
+        }
+    }
+
+    try {
+        const data = TournamentRepository.update(tournamentId, dataToUpdate)
+    } catch (error) {
+        
+    }
+}
 
 
-export { handleGetTournament, handleRequestJoinUser, handleRequestJoinTeam };
+
+export { handleGetTournament, handleRequestJoinUser, handleRequestJoinTeam, handleUpdateTournament };
