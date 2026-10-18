@@ -1,11 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import { AuthenticationError, ServerError } from "../errors/errors.js";
 import jwt, { type Secret } from 'jsonwebtoken';
+import { getById } from "../repositories/user.repository.js";
 
 const JWT_ACCESS_SECRET: Secret | undefined = process.env.JWT_ACCESS_SECRET;
 
 
-export const authenticationMiddleware = (req: Request, res: Response, next: NextFunction) => {
+export const authenticationMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     try {
         if (!JWT_ACCESS_SECRET) {
             throw new ServerError('JWT_ACCESS_SECRET is not configured');
@@ -32,8 +33,16 @@ export const authenticationMiddleware = (req: Request, res: Response, next: Next
             throw new AuthenticationError();
         }
 
+        if (!payload.userIdStr) {
+            throw new AuthenticationError();
+        }
+
         const userId = Number(payload.userIdStr);
         if (!Number.isInteger(userId)) {
+            throw new AuthenticationError();
+        }
+
+        if (!await getById(userId)) {
             throw new AuthenticationError();
         }
 
