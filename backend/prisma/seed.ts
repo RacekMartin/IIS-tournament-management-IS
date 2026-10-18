@@ -20,6 +20,7 @@ const userFixtures = [
 ];
 
 const seed = async () => {
+  console.info("[seed] Creating users...");
   const users = await Promise.all(
     userFixtures.map((fixture) =>
       db.user.upsert({
@@ -46,16 +47,15 @@ const seed = async () => {
     { userId: casey.id, token: "seed-refresh-casey" },
   ];
 
-  await Promise.all(
-    tokenFixtures.map(({ userId, token }) => {
-      const hash = createHash("sha256").update(token).digest("hex");
-      return db.refreshToken.upsert({
-        where: { hash },
-        update: {},
-        create: { userId, hash, expiresAt },
-      });
-    }),
-  );
+  console.info("[seed] Creating refresh tokens...");
+  await db.refreshToken.createMany({
+    data: tokenFixtures.map(({ userId, token }) => ({
+      userId,
+      hash: createHash("sha256").update(token).digest("hex"),
+      expiresAt,
+    })),
+    skipDuplicates: true,
+  });
 
   const messageFixtures = [
     { receiverId: sam.id, type: MessageType.ACCEPTED_TO_TEAM, content: "Seed: Welcome to the Northern Lights team." },
@@ -68,14 +68,28 @@ const seed = async () => {
     { receiverId: admin.id, type: MessageType.TOURNAMENT_PENDING_APPROVAL, content: "Seed: A tournament is awaiting approval." },
   ];
 
-  for (const fixture of messageFixtures) {
-    const existing = await db.inboxMessage.findFirst({
-      where: fixture,
-    });
-
-    if (!existing) {
-      await db.inboxMessage.create({ data: fixture });
-    }
+  console.info("[seed] Creating inbox messages...");
+  const existingMessages = await db.inboxMessage.findMany({
+    where: {
+      OR: messageFixtures.map(({ receiverId, type, content }) => ({
+        receiverId,
+        type,
+        content,
+      })),
+    },
+    select: { receiverId: true, type: true, content: true },
+  });
+  const existingMessageKeys = new Set(
+    existingMessages.map(({ receiverId, type, content }) =>
+      JSON.stringify([receiverId, type, content]),
+    ),
+  );
+  const newMessages = messageFixtures.filter(
+    ({ receiverId, type, content }) =>
+      !existingMessageKeys.has(JSON.stringify([receiverId, type, content])),
+  );
+  if (newMessages.length > 0) {
+    await db.inboxMessage.createMany({ data: newMessages });
   }
 
   const teamFixtures = [
@@ -83,6 +97,7 @@ const seed = async () => {
     { name: "Copper Foxes", description: "Fast, strategic, and welcoming.", creatorId: sam.id, leaderId: jamie.id },
     { name: "Blue Comets", description: "A competitive community team.", creatorId: admin.id, leaderId: taylor.id },
   ];
+  console.info("[seed] Creating teams...");
   const teams = await Promise.all(
     teamFixtures.map((fixture) =>
       db.team.upsert({
@@ -110,15 +125,11 @@ const seed = async () => {
     { userId: admin.id, teamId: blueComets.id, permittedToJoin: true },
   ];
 
-  await Promise.all(
-    membershipFixtures.map(({ userId, teamId, permittedToJoin }) =>
-      db.teamMember.upsert({
-        where: { userId_teamId: { userId, teamId } },
-        update: { permittedToJoin },
-        create: { userId, teamId, permittedToJoin },
-      }),
-    ),
-  );
+  console.info("[seed] Creating team memberships...");
+  await db.teamMember.createMany({
+    data: membershipFixtures,
+    skipDuplicates: true,
+  });
 
   const tournamentStart = (daysFromNow: number) => {
     const start = new Date();
@@ -172,6 +183,7 @@ const seed = async () => {
       creatorId: jamie.id,
     },
   ];
+  console.info("[seed] Creating tournaments...");
   const tournaments = await Promise.all(
     tournamentFixtures.map((fixture) =>
       db.tournament.upsert({
@@ -218,14 +230,11 @@ const seed = async () => {
     })),
   ];
 
-  for (const fixture of participantFixtures) {
-    const { tournamentId, participantId, ...participant } = fixture;
-    await db.participant.upsert({
-      where: { tournamentId_participantId: { tournamentId, participantId } },
-      update: participant,
-      create: { tournamentId, participantId, ...participant },
-    });
-  }
+  console.info("[seed] Creating participants...");
+  await db.participant.createMany({
+    data: participantFixtures,
+    skipDuplicates: true,
+  });
 
   const matchFixtures = [
     { tournamentId: individualOpen.id, round: 1, position: 1, sideAId: 1, sideBId: 2, startAt: tournamentStart(7), lengthMinutes: 45, sideAPts: null, sideBPts: null, note: "Seed: opening match" },
@@ -238,27 +247,20 @@ const seed = async () => {
     { tournamentId: teamCup.id, round: 2, position: 1, sideAId: 1, sideBId: 2, startAt: tournamentStart(-12), lengthMinutes: 60, sideAPts: 2, sideBPts: 1, note: "Seed: completed final" },
   ];
 
-  await Promise.all(
-    matchFixtures.map((fixture) =>
-      db.match.upsert({
-        where: {
-          tournamentId_round_position: {
-            tournamentId: fixture.tournamentId,
-            round: fixture.round,
-            position: fixture.position,
-          },
-        },
-        update: {},
-        create: fixture,
-      }),
-    ),
-  );
+  console.info("[seed] Creating matches...");
+  await db.match.createMany({
+    data: matchFixtures,
+    skipDuplicates: true,
+  });
 
-  console.info("Seed data created. Development account password: dev-password-123");
+  console.info("[seed] Complete. Development account password: dev-password-123");
 };
 
 try {
   await seed();
+} catch (error) {
+  console.error("[seed] Failed while creating seed data:", error);
+  process.exitCode = 1;
 } finally {
   await db.$disconnect();
 }
