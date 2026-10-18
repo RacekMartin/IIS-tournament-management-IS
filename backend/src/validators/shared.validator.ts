@@ -9,3 +9,7 @@ export const tournamentIdParamsSchema = z.object({
 export const userIdBodySchema = z.object({
     userId: idSchema,
 });
+
+export const teamIdBodySchema = z.object({
+    teamId: idSchema,
+});
