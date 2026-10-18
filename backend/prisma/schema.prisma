@@ -106,7 +106,6 @@ model Team {
   logo          String? @map("team_logo") @db.VarChar(255)
   membersLimit  Int     @map("members_limit")
   isDeleted     Boolean @default(false) @map("is_deleted")
-  autoApproveOn Boolean @default(false) @map("auto_approve_on")
 
   creatorId Int  @map("creator_id")
   creator   User @relation("TeamCreator", fields: [creatorId], references: [id])
