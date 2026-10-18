@@ -64,7 +64,7 @@ async function getById(tournamentId: number) {
                 },
             }
         });
-    } finally {
+    } finally { // todo: deleted before submitting the project
         console.info(
             `[tournament] Database query for ${tournamentId} took ${Math.round(performance.now() - queryStartedAt)}ms`,
         );
@@ -170,13 +170,15 @@ async function createTeamParticipantionRequest(tournamentId: number, teamId: num
 
 // only returnes the number of participants whose canParticipate attribute is true
 // those that were not permitted to join are not actual participants
-async function getParticipantCountAndLimit(tournamentId: number) {
+async function getTournamentJoinInfo(tournamentId: number) {
     const tournament = await db.tournament.findFirst({
         where: {
             id: tournamentId
         },
         select: {
             maxParticipants: true,
+            isTeamTournament: true,
+            state: true,
             _count: {
                 select: {
                     participants: {
@@ -190,4 +192,4 @@ async function getParticipantCountAndLimit(tournamentId: number) {
     return tournament;
 }
 
-export { create, getById, getParticipantCountAndLimit, createUserParticipantionRequest, createTeamParticipantionRequest };
+export { create, getById, getTournamentJoinInfo, createUserParticipantionRequest, createTeamParticipantionRequest };
