@@ -3,6 +3,7 @@ import z from "zod";
 import { teamIdBodySchema, tournamentIdParamsSchema, userIdBodySchema } from "../validators/shared.validator.js";
 import * as TournamentService from '../services/tournament.service.js';
 import { AuthenticationError, AuthorizationError } from "../errors/errors.js";
+import { tournamentUpdateBodySchema } from "../validators/tournament.validator.js";
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
 
@@ -98,4 +99,28 @@ async function requestJoinTeam(req: Request<{ tournamentId: string }>, res: Resp
     }
 }
 
-export { getTournament, requestJoinUser, requestJoinTeam };
+async function updateTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
+    let paramsValidationResult = tournamentIdParamsSchema.safeParse(req.params);
+    if (!paramsValidationResult.success) {
+        const errors = z.treeifyError(paramsValidationResult.error).properties // provides a cleaner message
+        return res.status(400).json({
+            errors
+        });
+    }
+    const validTournamentId = paramsValidationResult.data.tournamentId;
+
+    let bodyValidationResult = tournamentUpdateBodySchema.safeParse(req.body);
+    if (!bodyValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(bodyValidationResult.error).properties,
+        });
+    }
+
+    try {
+        await TournamentService.handleUpdateTournament(validTournamentId, bodyValidationResult.data)
+    } catch (error) {
+        next(error);
+    }
+}
+
+export { getTournament, requestJoinUser, requestJoinTeam, updateTournament };

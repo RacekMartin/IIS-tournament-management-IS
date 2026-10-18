@@ -1,4 +1,3 @@
-import { id } from "zod/locales";
 import { db } from "../../prisma/db.js";
 
 export interface UserCreateData {
