@@ -1,4 +1,4 @@
-import { NotFoundError } from '../errors/errors.js';
+import { ConflictError, NotFoundError, ServerError } from '../errors/errors.js';
 import * as TournamentRepository from '../repositories/tournament.repository.js';
 
 async function handleGetTournament(tournamentId: number) {
@@ -15,9 +15,24 @@ async function handleGetTournament(tournamentId: number) {
     }
 }
 
-async function handleRequestJoin(tournamentId: number, reqMadeById: number) {
+async function handleRequestJoinUser(tournamentId: number, userId: number) {
+
+    const data = await TournamentRepository.getParticipantCountAndLimit(tournamentId);
+
+    if (!data) {
+        throw new NotFoundError('tournament not found');
+    }
     
+    if (data._count.participants >= data.maxParticipants) {
+        throw new ConflictError('maximum number of participants reached');
+    }
+
+    const participantReq = TournamentRepository.createUserParticipantionRequest(tournamentId, userId);
+
+    if (!participantReq) {
+        throw new ServerError('unable to create participation request');
+    }
 }
 
 
-export { handleGetTournament, handleRequestJoin };
+export { handleGetTournament, handleRequestJoinUser };
