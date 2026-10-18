@@ -1,5 +1,5 @@
 import { db } from "../../prisma/db.js";
-import { NotFoundError, ServerError } from "../errors/errors.js";
+import { ServerError } from "../errors/errors.js";
 
 async function create() {
 
@@ -12,11 +12,7 @@ async function isTeamTournamet(tournamentId: number): Promise<undefined | boolea
         }
     });
 
-    if (!tournament) {
-        return undefined;
-    }
-
-    return tournament.isTeamTournament;
+    return !tournament ? undefined : tournament.isTeamTournament;
 }
 
 // get all tournament info alongside the participant and match info
@@ -136,4 +132,25 @@ async function getById(tournamentId: number) {
         : { ...common, isTeamTournament: false, participants: participantInfo };
 }
 
-export { create, getById };
+// only returnes the number of participants whose canParticipate attribute is true
+// those that were not permitted to join are not actual participants
+async function getParticipantCount(tournamentId: number) {
+    const tournament = await db.tournament.findFirst({
+        where: {
+            id: tournamentId
+        },
+        select: {
+            _count: {
+                select: {
+                    participants: {
+                        where: { canParticipate: true }
+                    }
+                }
+            }
+        }
+    });
+
+    return !tournament ? undefined : tournament._count.participants;
+}
+
+export { create, getById, getParticipantCount };
