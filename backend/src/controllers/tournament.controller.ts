@@ -117,7 +117,8 @@ async function updateTournament(req: Request<{ tournamentId: string }>, res: Res
     }
 
     try {
-        await TournamentService.handleUpdateTournament(validTournamentId, bodyValidationResult.data)
+        const data = await TournamentService.handleUpdateTournament(validTournamentId, bodyValidationResult.data);
+        return res.status(200).send({ data });
     } catch (error) {
         next(error);
     }

@@ -1,6 +1,4 @@
-import { da } from 'zod/locales';
 import { ConflictError, NotFoundError, ServerError, ValidationError } from '../errors/errors.js';
-import type { Prisma } from '../generated/prisma/client.js';
 import { TournamentState } from '../generated/prisma/enums.js';
 import * as TournamentRepository from '../repositories/tournament.repository.js';
 import type { TournamentUpdateInput } from '../validators/tournament.validator.js';
@@ -85,7 +83,8 @@ async function handleUpdateTournament(tournamentId: number, dataToUpdate: Tourna
     }
 
     try {
-        const data = TournamentRepository.update(tournamentId, dataToUpdate)
+        const data = TournamentRepository.update(tournamentId, dataToUpdate);
+        return data;
     } catch (error) {
         
     }
