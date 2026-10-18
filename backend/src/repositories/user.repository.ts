@@ -29,7 +29,7 @@ async function getByEmail(email: string) {
     return user;
 }
 
-function getById(id: number) {
+async function getById(id: number) {
     const user = db.user.findFirst({
         where: { id },
     });
