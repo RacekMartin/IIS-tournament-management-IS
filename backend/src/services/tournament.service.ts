@@ -1,3 +1,4 @@
+import { da } from 'zod/locales';
 import { ConflictError, NotFoundError, ServerError, ValidationError } from '../errors/errors.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { TournamentState } from '../generated/prisma/enums.js';
@@ -37,7 +38,7 @@ async function handleRequestJoinUser(tournamentId: number, userId: number) {
         throw new ConflictError('maximum number of participants reached');
     }
 
-    const participantReq = await TournamentRepository.createUserParticipantionRequest(tournamentId, userId);
+    const participantReq = await TournamentRepository.createUserParticipantionRequest(tournamentId, userId, data.autoApproveOn);
     if (!participantReq) {
         throw new ServerError('unable to create participation request');
     }
@@ -60,7 +61,7 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
         throw new ConflictError('maximum number of participants reached');
     }
 
-    const participantReq = await TournamentRepository.createTeamParticipantionRequest(tournamentId, teamId);
+    const participantReq = await TournamentRepository.createTeamParticipantionRequest(tournamentId, teamId, data.autoApproveOn);
 
     if (!participantReq) {
         throw new ServerError('unable to create participation request');

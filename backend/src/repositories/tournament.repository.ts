@@ -142,7 +142,7 @@ async function getById(tournamentId: number) {
 
 // the user is not yet permitted to join the tournament and they will be waiting for permission
 // as there is no table for join requests, waiting for permission is done by setting the canParticipate flag
-async function createUserParticipantionRequest(tournamentId: number, userId: number) {
+async function createUserParticipantionRequest(tournamentId: number, userId: number, autoApproveOn: boolean) {
     const latest = await db.participant.aggregate({ // gets the latest participant record 
         where: { tournamentId },
         _max: { participantId: true },
@@ -153,14 +153,14 @@ async function createUserParticipantionRequest(tournamentId: number, userId: num
             tournamentId,
             participantId: (latest._max.participantId ?? 0) + 1, // manual autoincrement
             userId,
-            canParticipate: false,
+            canParticipate: autoApproveOn ? true : false
         },
     });
 }
 
 // the team is not yet permitted to join the tournament and they will be waiting for permission
 // as there is no table for join requests, waiting for permission is done by setting the canParticipate flag
-async function createTeamParticipantionRequest(tournamentId: number, teamId: number) {
+async function createTeamParticipantionRequest(tournamentId: number, teamId: number, autoApproveOn: boolean) {
     const latest = await db.participant.aggregate({ // gets the latest participant record 
         where: { tournamentId },
         _max: { participantId: true },
@@ -171,7 +171,7 @@ async function createTeamParticipantionRequest(tournamentId: number, teamId: num
             tournamentId,
             participantId: (latest._max.participantId ?? 0) + 1, // manual autoincrement
             teamId,
-            canParticipate: false,
+            canParticipate: autoApproveOn ? true : false
         },
     });
 }
@@ -187,6 +187,7 @@ async function getTournamentJoinInfo(tournamentId: number) {
             maxParticipants: true,
             isTeamTournament: true,
             state: true,
+            autoApproveOn: true,
             _count: {
                 select: {
                     participants: {
