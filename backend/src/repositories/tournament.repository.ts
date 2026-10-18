@@ -1,74 +1,83 @@
 import { db } from "../../prisma/db.js";
 import { ServerError } from "../errors/errors.js";
+import type { Prisma } from "../generated/prisma/client.js";
+import type { TournamentUpdateInput } from "../validators/tournament.validator.js";
 
-async function create() {
 
-}
+async function update(tournamentId: number, data: TournamentUpdateInput) {
 
-async function isTeamTournamet(tournamentId: number): Promise<undefined | boolean> {
-    const tournament = await db.tournament.findFirst({
+    // this basically gets rid off possible undefined values that can be present inside the TournamentUpdateInput type
+    // but cannot be present inside Prisma.TournamentUpdateInput type
+    // if a value is undefined no attribute is added to updateData which stastisfies typescript checks for Prisma.TournamentUpdateInput
+    const updateData = {
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.description !== undefined && { description: data.description }),
+        ...(data.startAt !== undefined && { startAt: data.startAt }),
+        ...(data.isTeamTournament !== undefined && {
+            isTeamTournament: data.isTeamTournament,
+        }),
+        ...(data.maxParticipants !== undefined && {
+            maxParticipants: data.maxParticipants,
+        }),
+        ...(data.teamSize !== undefined && { teamSize: data.teamSize }),
+        ...(data.autoApproveOn !== undefined && { autoApproveOn: data.autoApproveOn }),
+    } satisfies Prisma.TournamentUpdateInput;
+
+    const tournament = await db.tournament.update({
         where: {
             id: tournamentId
-        }
+        },
+        data: updateData
     });
 
-    return !tournament ? undefined : tournament.isTeamTournament;
+    return tournament;
 }
 
 // get all tournament info alongside the participant and match info
 // to provide data for the tournament view
 async function getById(tournamentId: number) {
-    const queryStartedAt = performance.now();
-    let tournament;
-
-    try {
-        tournament = await db.tournament.findFirst({
-            where: {
-                id: tournamentId
-            },
-            include: {
-                creator: true,
-                matches: true,
-                participants: {
-                    where: {
-                        canParticipate: true
+    let tournament = await db.tournament.findFirst({
+        where: {
+            id: tournamentId
+        },
+        include: {
+            creator: true,
+            matches: true,
+            participants: {
+                where: {
+                    canParticipate: true
+                },
+                include: {
+                    user: {
+                        select: {
+                            id: true,
+                            firstName: true,
+                            lastName: true
+                        }
                     },
-                    include: {
-                        user: {
-                            select: {
-                                id: true,
-                                firstName: true,
-                                lastName: true
-                            }
-                        },
-                        team: {
-                            select: {
-                                id: true,
-                                name: true,
-                                logo: true,
-                                leader: {
-                                    select: {
-                                        id: true,
-                                        firstName: true,
-                                        lastName: true
-                                    }
-                                },
-                                _count: {
-                                    select: {
-                                        members: true
-                                    }
+                    team: {
+                        select: {
+                            id: true,
+                            name: true,
+                            logo: true,
+                            leader: {
+                                select: {
+                                    id: true,
+                                    firstName: true,
+                                    lastName: true
+                                }
+                            },
+                            _count: {
+                                select: {
+                                    members: true
                                 }
                             }
                         }
                     }
-                },
-            }
-        });
-    } finally { // todo: deleted before submitting the project
-        console.info(
-            `[tournament] Database query for ${tournamentId} took ${Math.round(performance.now() - queryStartedAt)}ms`,
-        );
-    }
+                }
+            },
+        }
+    });
 
     if (!tournament) {
         return undefined;
@@ -77,7 +86,6 @@ async function getById(tournamentId: number) {
     // some spread operator magic that basically deconstructs the tournament data
     // and then based on the tournament type includes/excludes different types of data
     // to the returned object
-
     const {
         isTeamTournament,
         teamSize,
@@ -192,4 +200,4 @@ async function getTournamentJoinInfo(tournamentId: number) {
     return tournament;
 }
 
-export { create, getById, getTournamentJoinInfo, createUserParticipantionRequest, createTeamParticipantionRequest };
+export { update, getById, getTournamentJoinInfo, createUserParticipantionRequest, createTeamParticipantionRequest };
