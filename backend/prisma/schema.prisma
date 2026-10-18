@@ -100,12 +100,12 @@ model InboxMessage {
 }
 
 model Team {
-  id            Int     @id @default(autoincrement()) @map("team_id")
-  name          String  @unique @map("team_name") @db.VarChar(50)
-  description   String? @map("team_description") @db.VarChar(255)
-  logo          String? @map("team_logo") @db.VarChar(255)
-  membersLimit  Int     @map("members_limit")
-  isDeleted     Boolean @default(false) @map("is_deleted")
+  id           Int     @id @default(autoincrement()) @map("team_id")
+  name         String  @unique @map("team_name") @db.VarChar(50)
+  description  String? @map("team_description") @db.VarChar(255)
+  logo         String? @map("team_logo") @db.VarChar(255)
+  membersLimit Int     @map("members_limit")
+  isDeleted    Boolean @default(false) @map("is_deleted")
 
   creatorId Int  @map("creator_id")
   creator   User @relation("TeamCreator", fields: [creatorId], references: [id])

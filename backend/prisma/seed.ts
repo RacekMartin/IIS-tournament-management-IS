@@ -147,6 +147,7 @@ const seed = async () => {
       teamSize: null,
       permitted: true,
       state: TournamentState.IN_PROGRESS,
+      autoApproveOn: false,
       creatorId: admin.id,
     },
     {
@@ -158,6 +159,7 @@ const seed = async () => {
       teamSize: null,
       permitted: false,
       state: TournamentState.CREATED,
+      autoApproveOn: true,
       creatorId: sam.id,
     },
     {
@@ -169,6 +171,7 @@ const seed = async () => {
       teamSize: 3,
       permitted: true,
       state: TournamentState.IN_PROGRESS,
+      autoApproveOn: false,
       creatorId: admin.id,
     },
     {
@@ -180,6 +183,7 @@ const seed = async () => {
       teamSize: 3,
       permitted: true,
       state: TournamentState.ENDED,
+      autoApproveOn: false,
       creatorId: jamie.id,
     },
   ];
@@ -188,7 +192,7 @@ const seed = async () => {
     tournamentFixtures.map((fixture) =>
       db.tournament.upsert({
         where: { name: fixture.name },
-        update: {},
+        update: { autoApproveOn: fixture.autoApproveOn },
         create: fixture,
       }),
     ),
