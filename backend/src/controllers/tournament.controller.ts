@@ -2,7 +2,6 @@ import type { Response, Request, NextFunction } from "express";
 import z from "zod";
 import { idSchema } from "../validators/shared.validator.js";
 import * as TournamentService from '../services/tournament.service.js';
-import { id } from "zod/locales";
 import { AuthenticationError } from "../errors/errors.js";
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
@@ -35,7 +34,7 @@ async function getTournament(req: Request<{ tournamentId: string }>, res: Respon
     }
 }
 
-async function requestJoin(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
+async function requestJoinUser(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
 
     let validationResult = idSchema.safeParse(req.params);
     if (!validationResult.success) {
@@ -46,7 +45,6 @@ async function requestJoin(req: Request<{ tournamentId: string }>, res: Response
     }
 
     const validTournamentId: number = validationResult.data.tournamentId;
-
     validationResult = idSchema.safeParse(req.body);
     if (!validationResult.success) {
         const errors = z.treeifyError(validationResult.error).properties
@@ -55,14 +53,19 @@ async function requestJoin(req: Request<{ tournamentId: string }>, res: Response
         });
     }
 
-    // this is only a form of defensive programming - this case should not happen if auth middleware was user properly
+    // this is only a form of defensive programming - this case should not happen if auth middleware was used properly
     if (!req.userId) {
         next(new AuthenticationError());
         return;
     }
 
-    TournamentService.handleRequestJoin(validTournamentId, req.userId);
+    try {
+        await TournamentService.handleRequestJoinUser(validTournamentId, req.userId);
+        return res.status(201).send();
+    } catch (error) {
+        next(error);
+    }  
+
 }
 
-
-export { getTournament, requestJoin };
+export { getTournament, requestJoinUser, requestJoinTeam };
