@@ -132,22 +132,40 @@ async function getById(tournamentId: number) {
         : { ...common, isTeamTournament: false, participants: participantInfo };
 }
 
-// the user is not yet permitted to join the tournament he will only be waiting to be permitted
-// as there is no table for join requests, waiting for permission is done by setting the can participate flag
+// the user is not yet permitted to join the tournament and they will be waiting for permission
+// as there is no table for join requests, waiting for permission is done by setting the canParticipate flag
 async function createUserParticipantionRequest(tournamentId: number, userId: number) {
-  const latest = await db.participant.aggregate({ // gets the latest participant record 
-    where: { tournamentId },
-    _max: { participantId: true },
-  });
+    const latest = await db.participant.aggregate({ // gets the latest participant record 
+        where: { tournamentId },
+        _max: { participantId: true },
+    });
 
-  return db.participant.create({
-    data: {
-      tournamentId,
-      participantId: (latest._max.participantId ?? 0) + 1, // manual autoincrement
-      userId,
-      canParticipate: false,
-    },
-  });
+    return db.participant.create({
+        data: {
+            tournamentId,
+            participantId: (latest._max.participantId ?? 0) + 1, // manual autoincrement
+            userId,
+            canParticipate: false,
+        },
+    });
+}
+
+// the team is not yet permitted to join the tournament and they will be waiting for permission
+// as there is no table for join requests, waiting for permission is done by setting the canParticipate flag
+async function createTeamParticipantionRequest(tournamentId: number, teamId: number) {
+    const latest = await db.participant.aggregate({ // gets the latest participant record 
+        where: { tournamentId },
+        _max: { participantId: true },
+    });
+
+    return db.participant.create({
+        data: {
+            tournamentId,
+            participantId: (latest._max.participantId ?? 0) + 1, // manual autoincrement
+            teamId,
+            canParticipate: false,
+        },
+    });
 }
 
 // only returnes the number of participants whose canParticipate attribute is true
@@ -172,4 +190,4 @@ async function getParticipantCountAndLimit(tournamentId: number) {
     return tournament;
 }
 
-export { create, getById, getParticipantCountAndLimit, createUserParticipantionRequest };
+export { create, getById, getParticipantCountAndLimit, createUserParticipantionRequest, createTeamParticipantionRequest };
