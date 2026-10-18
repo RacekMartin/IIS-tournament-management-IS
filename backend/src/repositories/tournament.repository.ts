@@ -132,14 +132,33 @@ async function getById(tournamentId: number) {
         : { ...common, isTeamTournament: false, participants: participantInfo };
 }
 
+// the user is not yet permitted to join the tournament he will only be waiting to be permitted
+// as there is no table for join requests, waiting for permission is done by setting the can participate flag
+async function createUserParticipantionRequest(tournamentId: number, userId: number) {
+  const latest = await db.participant.aggregate({ // gets the latest participant record 
+    where: { tournamentId },
+    _max: { participantId: true },
+  });
+
+  return db.participant.create({
+    data: {
+      tournamentId,
+      participantId: (latest._max.participantId ?? 0) + 1, // manual autoincrement
+      userId,
+      canParticipate: false,
+    },
+  });
+}
+
 // only returnes the number of participants whose canParticipate attribute is true
 // those that were not permitted to join are not actual participants
-async function getParticipantCount(tournamentId: number) {
+async function getParticipantCountAndLimit(tournamentId: number) {
     const tournament = await db.tournament.findFirst({
         where: {
             id: tournamentId
         },
         select: {
+            maxParticipants: true,
             _count: {
                 select: {
                     participants: {
@@ -150,7 +169,7 @@ async function getParticipantCount(tournamentId: number) {
         }
     });
 
-    return !tournament ? undefined : tournament._count.participants;
+    return tournament;
 }
 
-export { create, getById, getParticipantCount };
+export { create, getById, getParticipantCountAndLimit, createUserParticipantionRequest };
