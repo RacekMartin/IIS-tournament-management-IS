@@ -24,12 +24,21 @@ function requireTournamentPermission(permission: TournamentPermission) {
                 paramsValidationResult.data.tournamentId,
                 req.userId,
             );
-            const isAllowed =
-                permission === "approval"
-                    ? access.isAdmin
-                    : permission === "organizer"
-                      ? access.isAdmin || access.isCreator
-                      : access.isAdmin || access.isCreator || access.isOrganizer;
+            let isAllowed = false;
+
+            if (permission === "approval") {
+                if (access.isAdmin) {
+                    isAllowed = true;
+                }
+            } else if (permission === "organizer") {
+                if (access.isAdmin || access.isCreator) {
+                    isAllowed = true;
+                }
+            } else if (permission === "update") {
+                if (access.isAdmin || access.isCreator || access.isOrganizer) {
+                    isAllowed = true;
+                }
+            }
 
             if (!isAllowed) {
                 throw new AuthorizationError();
