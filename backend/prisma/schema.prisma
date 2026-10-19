@@ -63,8 +63,9 @@ model User {
   ledTeams     Team[]       @relation("TeamLeader")
   memberships  TeamMember[]
 
-  createdTournaments Tournament[]
-  participations     Participant[]
+  createdTournaments   Tournament[]  @relation(name: "createdTournaments")
+  organizedTournaments Tournament[]  @relation(name: "organizedTournaments")
+  participations       Participant[]
 
   inboxMessages InboxMessage[]
   refreshTokens RefreshToken[]
@@ -145,7 +146,9 @@ model Tournament {
   autoApproveOn    Boolean         @default(false) @map("auto_approve_on")
 
   creatorId Int  @map("creator_id")
-  creator   User @relation(fields: [creatorId], references: [id])
+  creator   User @relation(fields: [creatorId], references: [id], name: "createdTournaments")
+  organizerId Int?  @map("admin_id")
+  organizer   User? @relation(fields: [organizerId], references: [id], name: "organizedTournaments")
 
   matches      Match[]
   participants Participant[]
