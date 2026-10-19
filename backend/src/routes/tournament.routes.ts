@@ -2,9 +2,9 @@ import { Router } from "express";
 import * as TournamentController from '../controllers/tournament.controller.js';
 import { authenticationMiddleware } from "../middleware/authentication.middleware.js";
 import {
-    tournamentApprovalPermissionMiddleware,
-    tournamentOrganizerPermissionMiddleware,
-    tournamentUpdatePermissionMiddleware,
+    adminOnlyPermissionMiddleware,
+    creatorOrAdminPermissionMiddleware,
+    organizerOrHigherPermissionMiddleware,
 } from "../middleware/tournamentAuthorization.middleware.js";
 
 const tournamentRouter = Router();
@@ -14,31 +14,36 @@ tournamentRouter.get(
     TournamentController.getTournament
 );
 tournamentRouter.post(
-    '/request-join-user/:tournamentId',
+    '/:tournamentId/request-join-user',
     authenticationMiddleware,
     TournamentController.requestJoinUser,
 );
 tournamentRouter.post(
-    '/request-join-team/:tournamentId',
+    '/:tournamentId/request-join-team',
     authenticationMiddleware,
     TournamentController.requestJoinTeam
+);
+tournamentRouter.post(
+    '/:tournamentId/approve-join',
+    authenticationMiddleware,
+    organizerOrHigherPermissionMiddleware,
 );
 tournamentRouter.patch( // update route for general tournament info
     '/:tournamentId',
     authenticationMiddleware,
-    tournamentUpdatePermissionMiddleware,
+    organizerOrHigherPermissionMiddleware,
     TournamentController.updateTournament
 );
 tournamentRouter.patch(
     '/:tournamentId/approval',
     authenticationMiddleware,
-    tournamentApprovalPermissionMiddleware,
+    adminOnlyPermissionMiddleware,
     TournamentController.updateTournamentApproval
 );
 tournamentRouter.patch(
     '/:tournamentId/organizer',
     authenticationMiddleware,
-    tournamentOrganizerPermissionMiddleware,
+    creatorOrAdminPermissionMiddleware,
     TournamentController.updateTournamentOrganizer
 );
 

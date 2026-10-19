@@ -4,7 +4,7 @@ import { AuthenticationError, AuthorizationError } from "../errors/errors.js";
 import { getTournamentAccess } from "../repositories/tournament.repository.js";
 import { tournamentIdParamsSchema } from "../validators/shared.validator.js";
 
-type TournamentPermission = "update" | "approval" | "organizer";
+type TournamentPermission = "organizer" | "admin" | "creator";
 
 function requireTournamentPermission(permission: TournamentPermission) {
     return async (req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) => {
@@ -26,15 +26,15 @@ function requireTournamentPermission(permission: TournamentPermission) {
             );
             let isAllowed = false;
 
-            if (permission === "approval") {
+            if (permission === "admin") {
                 if (access.isAdmin) {
                     isAllowed = true;
                 }
-            } else if (permission === "organizer") {
+            } else if (permission === "creator") {
                 if (access.isAdmin || access.isCreator) {
                     isAllowed = true;
                 }
-            } else if (permission === "update") {
+            } else if (permission === "organizer") {
                 if (access.isAdmin || access.isCreator || access.isOrganizer) {
                     isAllowed = true;
                 }
@@ -51,6 +51,6 @@ function requireTournamentPermission(permission: TournamentPermission) {
     };
 }
 
-export const tournamentUpdatePermissionMiddleware = requireTournamentPermission("update");
-export const tournamentApprovalPermissionMiddleware = requireTournamentPermission("approval");
-export const tournamentOrganizerPermissionMiddleware = requireTournamentPermission("organizer");
+export const organizerOrHigherPermissionMiddleware = requireTournamentPermission("organizer");
+export const creatorOrAdminPermissionMiddleware = requireTournamentPermission("creator");
+export const adminOnlyPermissionMiddleware = requireTournamentPermission("admin");
