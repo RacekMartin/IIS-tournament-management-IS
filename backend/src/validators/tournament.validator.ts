@@ -8,9 +8,17 @@ export const tournamentUpdateBodySchema = z.object({
     maxParticipants: z.number().int().positive(),
     teamSize: z.number().int().positive().nullable(),
     autoApproveOn: z.boolean(),
-}).partial().refine(
+}).partial().strict().refine(
     data => Object.keys(data).length > 0,
     { message: "At least one field must be provided" },
 );
+
+export const tournamentApprovalBodySchema = z.object({
+    permitted: z.boolean(),
+}).strict();
+
+export const tournamentOrganizerBodySchema = z.object({
+    organizerId: z.number().int().positive().nullable(),
+}).strict();
 
 export type TournamentUpdateInput = z.infer<typeof tournamentUpdateBodySchema>;

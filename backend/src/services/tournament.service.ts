@@ -82,14 +82,24 @@ async function handleUpdateTournament(tournamentId: number, dataToUpdate: Tourna
         }
     }
 
-    try {
-        const data = TournamentRepository.update(tournamentId, dataToUpdate);
-        return data;
-    } catch (error) {
-        
-    }
+    return TournamentRepository.update(tournamentId, dataToUpdate);
+}
+
+async function handleUpdateTournamentApproval(tournamentId: number, permitted: boolean) {
+    return TournamentRepository.updateApproval(tournamentId, permitted);
+}
+
+async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId: number | null) {
+    return TournamentRepository.updateOrganizer(tournamentId, organizerId);
 }
 
 
 
-export { handleGetTournament, handleRequestJoinUser, handleRequestJoinTeam, handleUpdateTournament };
+export {
+    handleGetTournament,
+    handleRequestJoinUser,
+    handleRequestJoinTeam,
+    handleUpdateTournament,
+    handleUpdateTournamentApproval,
+    handleUpdateTournamentOrganizer,
+};

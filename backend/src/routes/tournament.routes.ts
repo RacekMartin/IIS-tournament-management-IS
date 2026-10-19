@@ -1,7 +1,11 @@
 import { Router } from "express";
 import * as TournamentController from '../controllers/tournament.controller.js';
 import { authenticationMiddleware } from "../middleware/authentication.middleware.js";
-import { tournamentAdminMiddleware } from "../middleware/tournamentAdmin.middleware.js";
+import {
+    tournamentApprovalPermissionMiddleware,
+    tournamentOrganizerPermissionMiddleware,
+    tournamentUpdatePermissionMiddleware,
+} from "../middleware/tournamentAuthorization.middleware.js";
 
 const tournamentRouter = Router();
 
@@ -19,11 +23,23 @@ tournamentRouter.post(
     authenticationMiddleware,
     TournamentController.requestJoinTeam
 );
-tournamentRouter.patch(
+tournamentRouter.patch( // update route for general tournament info
     '/:tournamentId',
     authenticationMiddleware,
-    tournamentAdminMiddleware,
+    tournamentUpdatePermissionMiddleware,
     TournamentController.updateTournament
+);
+tournamentRouter.patch(
+    '/:tournamentId/approval',
+    authenticationMiddleware,
+    tournamentApprovalPermissionMiddleware,
+    TournamentController.updateTournamentApproval
+);
+tournamentRouter.patch(
+    '/:tournamentId/organizer',
+    authenticationMiddleware,
+    tournamentOrganizerPermissionMiddleware,
+    TournamentController.updateTournamentOrganizer
 );
 
 export default tournamentRouter;

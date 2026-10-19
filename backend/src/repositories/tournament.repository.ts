@@ -33,6 +33,54 @@ async function update(tournamentId: number, data: TournamentUpdateInput) {
     return tournament;
 }
 
+async function updateApproval(tournamentId: number, permitted: boolean) {
+    return db.tournament.update({
+        where: { id: tournamentId },
+        data: { permitted },
+    });
+}
+
+async function updateOrganizer(tournamentId: number, organizerId: number | null) {
+    if (organizerId !== null) {
+        const organizer = await db.user.findUnique({
+            where: { id: organizerId },
+            select: { id: true },
+        });
+
+        if (!organizer) {
+            throw new NotFoundError("organizer user not found");
+        }
+    }
+
+    return db.tournament.update({
+        where: { id: tournamentId },
+        data: { organizerId },
+    });
+}
+
+async function getTournamentAccess(tournamentId: number, userId: number) {
+    const [tournament, user] = await Promise.all([
+        db.tournament.findUnique({
+            where: { id: tournamentId },
+            select: { creatorId: true, organizerId: true },
+        }),
+        db.user.findUnique({
+            where: { id: userId },
+            select: { isAdmin: true },
+        }),
+    ]);
+
+    if (!tournament) {
+        throw new NotFoundError("tournament not found");
+    }
+
+    return {
+        isAdmin: user?.isAdmin ?? false,
+        isCreator: tournament.creatorId === userId,
+        isOrganizer: tournament.organizerId === userId,
+    };
+}
+
 // get all tournament info alongside the participant and match info
 // to provide data for the tournament view
 async function getById(tournamentId: number) {
@@ -201,26 +249,13 @@ async function getTournamentJoinInfo(tournamentId: number) {
     return tournament;
 }
 
-async function isAuthorizedUser(tournamentId: number, userId: number) {
-    const authorizedUserIds = await db.tournament.findFirst({
-        where: { id: tournamentId },
-        select: {
-            creatorId: true,
-            organizerId: true
-        }
-    });
-
-    if (!authorizedUserIds) {
-        throw new NotFoundError('tournament not found');
-    }
-
-    if (authorizedUserIds.creatorId !== userId &&
-        authorizedUserIds.organizerId !== userId
-    ) {
-        return false;
-    }
-
-    return true;
-}
-
-export { update, getById, getTournamentJoinInfo, createUserParticipantionRequest, createTeamParticipantionRequest, isAuthorizedUser };
+export {
+    update,
+    updateApproval,
+    updateOrganizer,
+    getById,
+    getTournamentJoinInfo,
+    createUserParticipantionRequest,
+    createTeamParticipantionRequest,
+    getTournamentAccess,
+};

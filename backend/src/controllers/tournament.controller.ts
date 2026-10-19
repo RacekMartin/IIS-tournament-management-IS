@@ -3,7 +3,11 @@ import z from "zod";
 import { teamIdBodySchema, tournamentIdParamsSchema, userIdBodySchema } from "../validators/shared.validator.js";
 import * as TournamentService from '../services/tournament.service.js';
 import { AuthenticationError, AuthorizationError } from "../errors/errors.js";
-import { tournamentUpdateBodySchema } from "../validators/tournament.validator.js";
+import {
+    tournamentApprovalBodySchema,
+    tournamentOrganizerBodySchema,
+    tournamentUpdateBodySchema,
+} from "../validators/tournament.validator.js";
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
 
@@ -124,4 +128,63 @@ async function updateTournament(req: Request<{ tournamentId: string }>, res: Res
     }
 }
 
-export { getTournament, requestJoinUser, requestJoinTeam, updateTournament };
+async function updateTournamentApproval(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
+    const paramsValidationResult = tournamentIdParamsSchema.safeParse(req.params);
+    if (!paramsValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(paramsValidationResult.error).properties,
+        });
+    }
+
+    const bodyValidationResult = tournamentApprovalBodySchema.safeParse(req.body);
+    if (!bodyValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(bodyValidationResult.error).properties,
+        });
+    }
+
+    try {
+        const data = await TournamentService.handleUpdateTournamentApproval(
+            paramsValidationResult.data.tournamentId,
+            bodyValidationResult.data.permitted,
+        );
+        return res.status(200).send({ data });
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function updateTournamentOrganizer(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
+    const paramsValidationResult = tournamentIdParamsSchema.safeParse(req.params);
+    if (!paramsValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(paramsValidationResult.error).properties,
+        });
+    }
+
+    const bodyValidationResult = tournamentOrganizerBodySchema.safeParse(req.body);
+    if (!bodyValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(bodyValidationResult.error).properties,
+        });
+    }
+
+    try {
+        const data = await TournamentService.handleUpdateTournamentOrganizer(
+            paramsValidationResult.data.tournamentId,
+            bodyValidationResult.data.organizerId,
+        );
+        return res.status(200).send({ data });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export {
+    getTournament,
+    requestJoinUser,
+    requestJoinTeam,
+    updateTournament,
+    updateTournamentApproval,
+    updateTournamentOrganizer,
+};
