@@ -1,6 +1,7 @@
 import { Router } from "express";
 import * as TournamentController from '../controllers/tournament.controller.js';
 import { authenticationMiddleware } from "../middleware/authentication.middleware.js";
+import { teamLeaderPermissionMiddleware } from "../middleware/teamAuthorization.middleware.js";
 import {
     adminOnlyPermissionMiddleware,
     creatorOrAdminPermissionMiddleware,
@@ -21,12 +22,14 @@ tournamentRouter.post(
 tournamentRouter.post(
     '/:tournamentId/request-join-team',
     authenticationMiddleware,
+    teamLeaderPermissionMiddleware,
     TournamentController.requestJoinTeam
 );
 tournamentRouter.post(
     '/:tournamentId/approve-join',
     authenticationMiddleware,
     organizerOrHigherPermissionMiddleware,
+    TournamentController.approveJoin
 );
 tournamentRouter.patch( // update route for general tournament info
     '/:tournamentId',

@@ -1,6 +1,7 @@
 import { ConflictError, NotFoundError, ServerError, ValidationError } from '../errors/errors.js';
 import { TournamentState } from '../generated/prisma/enums.js';
 import * as TournamentRepository from '../repositories/tournament.repository.js';
+import * as ParticipantRepository from '../repositories/participant.repository.js';
 import type { TournamentUpdateInput } from '../validators/tournament.validator.js';
 
 const MINIMUM_TEAM_SIZE = 2;
@@ -93,7 +94,17 @@ async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId
     return TournamentRepository.updateOrganizer(tournamentId, organizerId);
 }
 
+async function handleApproveJoin(tournamentId: number, participantId: number) {
+    if (!TournamentRepository.getById(tournamentId)) {
+        throw new NotFoundError('tournament not found');
+    }
 
+    try {
+        return await ParticipantRepository.updateCanParticipate(tournamentId, participantId);
+    } catch (error) {
+        throw error;
+    }
+}
 
 export {
     handleGetTournament,
@@ -102,4 +113,5 @@ export {
     handleUpdateTournament,
     handleUpdateTournamentApproval,
     handleUpdateTournamentOrganizer,
+    handleApproveJoin
 };
