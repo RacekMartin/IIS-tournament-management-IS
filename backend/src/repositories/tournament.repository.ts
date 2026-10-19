@@ -201,4 +201,26 @@ async function getTournamentJoinInfo(tournamentId: number) {
     return tournament;
 }
 
-export { update, getById, getTournamentJoinInfo, createUserParticipantionRequest, createTeamParticipantionRequest };
+async function isAuthorizedUser(tournamentId: number, userId: number) {
+    const authorizedUserIds = await db.tournament.findFirst({
+        where: { id: tournamentId },
+        select: {
+            creatorId: true,
+            organizerId: true
+        }
+    });
+
+    if (!authorizedUserIds) {
+        throw new NotFoundError('tournament not found');
+    }
+
+    if (authorizedUserIds.creatorId !== userId &&
+        authorizedUserIds.organizerId !== userId
+    ) {
+        return false;
+    }
+
+    return true;
+}
+
+export { update, getById, getTournamentJoinInfo, createUserParticipantionRequest, createTeamParticipantionRequest, isAuthorizedUser };
