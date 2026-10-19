@@ -147,7 +147,7 @@ model Tournament {
 
   creatorId Int  @map("creator_id")
   creator   User @relation(fields: [creatorId], references: [id], name: "createdTournaments")
-  organizerId Int?  @map("admin_id")
+  organizerId Int?  @map("organizer_id")
   organizer   User? @relation(fields: [organizerId], references: [id], name: "organizedTournaments")
 
   matches      Match[]
