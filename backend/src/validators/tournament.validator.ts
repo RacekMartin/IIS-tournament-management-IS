@@ -6,7 +6,7 @@ export const tournamentUpdateBodySchema = z.object({
     startAt: z.iso.datetime({ offset: true }).transform(value => new Date(value)),
     isTeamTournament: z.boolean(),
     maxParticipants: z.number().int().positive(),
-    teamSize: z.number().int().positive(),
+    teamSize: z.number().int().positive().nullable(),
     autoApproveOn: z.boolean(),
 }).partial().refine(
     data => Object.keys(data).length > 0,

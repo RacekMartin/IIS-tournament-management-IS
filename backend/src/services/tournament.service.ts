@@ -70,14 +70,14 @@ async function handleUpdateTournament(tournamentId: number, dataToUpdate: Tourna
     // if the user decides to change tournament type to team tournament team size needs to be provided as well
     // and has to be greater than MINIMUM_TEAM_SIZE
     if (dataToUpdate.isTeamTournament !== undefined && dataToUpdate.isTeamTournament === true) {
-        if (dataToUpdate.teamSize === undefined) {
+        if (!dataToUpdate.teamSize) {
             throw new ValidationError('team tournaments need to have team size specified');
         }
         if (dataToUpdate.teamSize < MINIMUM_TEAM_SIZE) {
-            throw new ValidationError(`team size has to be atleas ${MINIMUM_TEAM_SIZE}`);
+            throw new ValidationError(`team size has to be atleast ${MINIMUM_TEAM_SIZE}`);
         }
     } else if (dataToUpdate.isTeamTournament !== undefined && dataToUpdate.isTeamTournament === false) {
-        if (dataToUpdate.teamSize !== undefined) {
+        if (dataToUpdate.teamSize !== null) {
             throw new ValidationError('user tournaments cannot have a team size specified');
         }
     }
