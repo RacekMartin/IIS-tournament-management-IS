@@ -1,5 +1,5 @@
 import { db } from "../../prisma/db.js";
-import { ServerError } from "../errors/errors.js";
+import { NotFoundError, ServerError } from "../errors/errors.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { TournamentUpdateInput } from "../validators/tournament.validator.js";
 
