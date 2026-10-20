@@ -50,6 +50,13 @@ enum TournamentState {
   CANCELLED
 }
 
+// used for team join requests, tournament join requests and tournament permissions
+enum RequestState {
+  APPROVED
+  REJECTED
+  UNHANDLED
+}
+
 model User {
   id           Int     @id @default(autoincrement()) @map("user_id")
   firstName    String  @map("first_name") @db.VarChar(50)
@@ -124,7 +131,7 @@ model TeamMember {
   userId Int @map("user_id")
   teamId Int @map("team_id")
 
-  permittedToJoin Boolean @map("permitted_to_join")
+  joinRequestState RequestState @default(UNHANDLED) @map("join_request_state")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
@@ -134,19 +141,19 @@ model TeamMember {
 }
 
 model Tournament {
-  id               Int             @id @default(autoincrement()) @map("tournament_id")
-  name             String          @unique @map("tournament_name") @db.VarChar(50)
-  description      String?         @map("tournament_description") @db.VarChar(500)
-  startAt          DateTime        @map("tournament_start_datetime") @db.Timestamptz
-  isTeamTournament Boolean         @map("is_team_tournament")
-  maxParticipants  Int             @map("max_num_participants")
-  teamSize         Int?            @map("max_team_size") // Specified only for team tournaments
-  permitted        Boolean         @default(false)
-  state            TournamentState @default(CREATED) @map("current_state")
-  autoApproveOn    Boolean         @default(false) @map("auto_approve_on")
+  id                     Int             @id @default(autoincrement()) @map("tournament_id")
+  name                   String          @unique @map("tournament_name") @db.VarChar(50)
+  description            String?         @map("tournament_description") @db.VarChar(500)
+  startAt                DateTime        @map("tournament_start_datetime") @db.Timestamptz
+  isTeamTournament       Boolean         @map("is_team_tournament")
+  maxParticipants        Int             @map("max_num_participants")
+  teamSize               Int?            @map("max_team_size") // Specified only for team tournaments
+  permissionRequestState RequestState    @default(UNHANDLED) @map("permission_request_state")
+  state                  TournamentState @default(CREATED) @map("current_state")
+  autoApproveOn          Boolean         @default(false) @map("auto_approve_on")
 
-  creatorId Int  @map("creator_id")
-  creator   User @relation(fields: [creatorId], references: [id], name: "createdTournaments")
+  creatorId   Int   @map("creator_id")
+  creator     User  @relation(fields: [creatorId], references: [id], name: "createdTournaments")
   organizerId Int?  @map("organizer_id")
   organizer   User? @relation(fields: [organizerId], references: [id], name: "organizedTournaments")
 
@@ -161,8 +168,8 @@ model Participant {
   tournamentId  Int @map("tournament_id") // FK
   participantId Int @map("participant_id") // D
 
-  canParticipate Boolean @default(false) @map("can_participate")
-  finalStanding  Int?    @map("final_standing")
+  joinRequestState RequestState @default(UNHANDLED) @map("join_request_state")
+  finalStanding    Int?         @map("final_standing")
 
   tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
 
