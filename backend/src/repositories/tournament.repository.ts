@@ -1,6 +1,7 @@
 import { db } from "../../prisma/db.js";
 import { NotFoundError, ServerError } from "../errors/errors.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { RequestState } from "../generated/prisma/client.js";
 import type { TournamentUpdateInput } from "../validators/tournament.validator.js";
 
 
@@ -33,10 +34,10 @@ async function update(tournamentId: number, data: TournamentUpdateInput) {
     return tournament;
 }
 
-async function updateApproval(tournamentId: number, permitted: boolean) {
+async function updateApproval(tournamentId: number, permissionRequestState: RequestState) {
     return db.tournament.update({
         where: { id: tournamentId },
-        data: { permitted },
+        data: { permissionRequestState },
     });
 }
 
@@ -93,7 +94,7 @@ async function getById(tournamentId: number) {
             matches: true,
             participants: {
                 where: {
-                    canParticipate: true
+                    joinRequestState: RequestState.APPROVED
                 },
                 include: {
                     user: {
@@ -188,8 +189,8 @@ async function getById(tournamentId: number) {
         : { ...common, isTeamTournament: false, participants: participantInfo };
 }
 
-// the user is not yet permitted to join the tournament and they will be waiting for permission
-// as there is no table for join requests, waiting for permission is done by setting the canParticipate flag
+// handles creation of a new participant record which essentialy is a join request in our system
+// joinRequestState is UNHANDLED by default, but if auto approve is on, joinRequestState is set to APPROVED
 async function createUserParticipantionRequest(tournamentId: number, userId: number, autoApproveOn: boolean) {
     const latest = await db.participant.aggregate({ // gets the latest participant record 
         where: { tournamentId },
@@ -201,13 +202,12 @@ async function createUserParticipantionRequest(tournamentId: number, userId: num
             tournamentId,
             participantId: (latest._max.participantId ?? 0) + 1, // manual autoincrement
             userId,
-            canParticipate: autoApproveOn ? true : false
+            joinRequestState: autoApproveOn ? RequestState.APPROVED : RequestState.UNHANDLED
         },
     });
 }
 
-// the team is not yet permitted to join the tournament and they will be waiting for permission
-// as there is no table for join requests, waiting for permission is done by setting the canParticipate flag
+// Creates a team participant request, initially UNHANDLED unless auto-approval is enabled.
 async function createTeamParticipantionRequest(tournamentId: number, teamId: number, autoApproveOn: boolean) {
     const latest = await db.participant.aggregate({ // gets the latest participant record 
         where: { tournamentId },
@@ -219,13 +219,12 @@ async function createTeamParticipantionRequest(tournamentId: number, teamId: num
             tournamentId,
             participantId: (latest._max.participantId ?? 0) + 1, // manual autoincrement
             teamId,
-            canParticipate: autoApproveOn ? true : false
+            joinRequestState: autoApproveOn ? RequestState.APPROVED : RequestState.UNHANDLED
         },
     });
 }
 
-// only returnes the number of participants whose canParticipate attribute is true
-// those that were not permitted to join are not actual participants
+// Counts only participants whose join requests have been approved.
 async function getTournamentJoinInfo(tournamentId: number) {
     const tournament = await db.tournament.findFirst({
         where: {
@@ -239,7 +238,7 @@ async function getTournamentJoinInfo(tournamentId: number) {
             _count: {
                 select: {
                     participants: {
-                        where: { canParticipate: true }
+                        where: { joinRequestState: RequestState.APPROVED }
                     }
                 }
             }
