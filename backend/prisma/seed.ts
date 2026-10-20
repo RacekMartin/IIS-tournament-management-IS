@@ -1,7 +1,7 @@
 import "dotenv/config";
 import bcrypt from "bcrypt";
 import { createHash } from "node:crypto";
-import { MessageType, TournamentState } from "../src/generated/prisma/enums.js";
+import { MessageType, RequestState, TournamentState } from "../src/generated/prisma/enums.js";
 
 if (process.env.NODE_ENV !== "dev") {
   throw new Error('Database seeding is restricted to NODE_ENV="dev"');
@@ -114,15 +114,15 @@ const seed = async () => {
   }
 
   const membershipFixtures = [
-    { userId: sam.id, teamId: northernLights.id, permittedToJoin: true },
-    { userId: jamie.id, teamId: northernLights.id, permittedToJoin: true },
-    { userId: taylor.id, teamId: northernLights.id, permittedToJoin: true },
-    { userId: jamie.id, teamId: copperFoxes.id, permittedToJoin: true },
-    { userId: taylor.id, teamId: copperFoxes.id, permittedToJoin: true },
-    { userId: casey.id, teamId: copperFoxes.id, permittedToJoin: false },
-    { userId: taylor.id, teamId: blueComets.id, permittedToJoin: true },
-    { userId: casey.id, teamId: blueComets.id, permittedToJoin: true },
-    { userId: admin.id, teamId: blueComets.id, permittedToJoin: true },
+    { userId: sam.id, teamId: northernLights.id, joinRequestState: RequestState.APPROVED },
+    { userId: jamie.id, teamId: northernLights.id, joinRequestState: RequestState.APPROVED },
+    { userId: taylor.id, teamId: northernLights.id, joinRequestState: RequestState.APPROVED },
+    { userId: jamie.id, teamId: copperFoxes.id, joinRequestState: RequestState.APPROVED },
+    { userId: taylor.id, teamId: copperFoxes.id, joinRequestState: RequestState.APPROVED },
+    { userId: casey.id, teamId: copperFoxes.id, joinRequestState: RequestState.UNHANDLED },
+    { userId: taylor.id, teamId: blueComets.id, joinRequestState: RequestState.APPROVED },
+    { userId: casey.id, teamId: blueComets.id, joinRequestState: RequestState.APPROVED },
+    { userId: admin.id, teamId: blueComets.id, joinRequestState: RequestState.APPROVED },
   ];
 
   console.info("[seed] Creating team memberships...");
@@ -145,7 +145,7 @@ const seed = async () => {
       isTeamTournament: false,
       maxParticipants: 8,
       teamSize: null,
-      permitted: true,
+      permissionRequestState: RequestState.APPROVED,
       state: TournamentState.IN_PROGRESS,
       autoApproveOn: false,
       creatorId: admin.id,
@@ -157,7 +157,7 @@ const seed = async () => {
       isTeamTournament: false,
       maxParticipants: 16,
       teamSize: null,
-      permitted: false,
+      permissionRequestState: RequestState.UNHANDLED,
       state: TournamentState.CREATED,
       autoApproveOn: true,
       creatorId: sam.id,
@@ -169,7 +169,7 @@ const seed = async () => {
       isTeamTournament: true,
       maxParticipants: 8,
       teamSize: 3,
-      permitted: true,
+      permissionRequestState: RequestState.APPROVED,
       state: TournamentState.IN_PROGRESS,
       autoApproveOn: false,
       creatorId: admin.id,
@@ -181,7 +181,7 @@ const seed = async () => {
       isTeamTournament: true,
       maxParticipants: 8,
       teamSize: 3,
-      permitted: true,
+      permissionRequestState: RequestState.APPROVED,
       state: TournamentState.ENDED,
       autoApproveOn: false,
       creatorId: jamie.id,
@@ -208,28 +208,28 @@ const seed = async () => {
       tournamentId: individualOpen.id,
       participantId: index + 1,
       userId: user.id,
-      canParticipate: true,
+      joinRequestState: RequestState.APPROVED,
       finalStanding: null,
     })),
     ...[admin, sam, jamie, taylor].map((user, index) => ({
       tournamentId: individualCup.id,
       participantId: index + 1,
       userId: user.id,
-      canParticipate: index < 2,
+      joinRequestState: index < 2 ? RequestState.APPROVED : RequestState.UNHANDLED,
       finalStanding: null,
     })),
     ...[northernLights, copperFoxes, blueComets].map((team, index) => ({
       tournamentId: teamOpen.id,
       participantId: index + 1,
       teamId: team.id,
-      canParticipate: true,
+      joinRequestState: RequestState.APPROVED,
       finalStanding: null,
     })),
     ...[northernLights, copperFoxes, blueComets].map((team, index) => ({
       tournamentId: teamCup.id,
       participantId: index + 1,
       teamId: team.id,
-      canParticipate: true,
+      joinRequestState: RequestState.APPROVED,
       finalStanding: index + 1,
     })),
   ];
