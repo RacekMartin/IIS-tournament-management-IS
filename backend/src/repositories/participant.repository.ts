@@ -2,7 +2,7 @@ import { db } from "../../prisma/db.js";
 import { RequestState } from "../generated/prisma/client.js";
 import { NotFoundError } from "../errors/errors.js";
 
-async function updateCanParticipate(tournamentId: number, participantId: number, joinRequestState: RequestState) {
+async function updateJoinRequestState(tournamentId: number, participantId: number, joinRequestState: RequestState) {
     const participant = await db.participant.updateMany({
         where: { tournamentId, participantId },
         data: { joinRequestState },
@@ -15,4 +15,4 @@ async function updateCanParticipate(tournamentId: number, participantId: number,
     return participant;
 }
 
-export { updateCanParticipate };
+export { updateJoinRequestState };

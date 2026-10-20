@@ -25,11 +25,11 @@ tournamentRouter.post(
     teamLeaderPermissionMiddleware,
     TournamentController.requestJoinTeam
 );
-tournamentRouter.post(
-    '/:tournamentId/approve-join',
+tournamentRouter.patch(
+    '/:tournamentId/participants/join-request-state',
     authenticationMiddleware,
     organizerOrHigherPermissionMiddleware,
-    TournamentController.approveJoin
+    TournamentController.updateJoinRequestState
 );
 tournamentRouter.patch( // update route for general tournament info
     '/:tournamentId',

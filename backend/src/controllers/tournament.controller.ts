@@ -13,6 +13,9 @@ import {
     tournamentOrganizerBodySchema,
     tournamentUpdateBodySchema,
 } from "../validators/tournament.validator.js";
+import {
+    joinRequestStateUpdateBodySchema
+} from "../validators/participant.validator.js"
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
 
@@ -185,7 +188,7 @@ async function updateTournamentOrganizer(req: Request<{ tournamentId: string }>,
     }
 }
 
-async function approveJoin(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
+async function updateJoinRequestState(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
     const paramsValidationResult = tournamentIdParamsSchema.safeParse(req.params);
     if (!paramsValidationResult.success) {
         return res.status(400).json({
@@ -193,7 +196,7 @@ async function approveJoin(req: Request<{ tournamentId: string }>, res: Response
         });
     }
 
-    const bodyValidationResult = participantIdBodySchema.safeParse(req.body);
+    const bodyValidationResult = joinRequestStateUpdateBodySchema.safeParse(req.body);
     if (!bodyValidationResult.success) {
         return res.status(400).json({
             errors: z.treeifyError(bodyValidationResult.error).properties,
@@ -201,8 +204,9 @@ async function approveJoin(req: Request<{ tournamentId: string }>, res: Response
     }
 
     try {
-        const data = await TournamentService.handleApproveJoin(paramsValidationResult.data.tournamentId,
-            bodyValidationResult.data.participantId
+        const data = await TournamentService.handleUpdateJoinRequestState(paramsValidationResult.data.tournamentId,
+            bodyValidationResult.data.participantId,
+            bodyValidationResult.data.joinRequestState
         );
         return res.status(200).send({ data });
     } catch (error) {
@@ -217,5 +221,5 @@ export {
     updateTournament,
     updateTournamentApproval,
     updateTournamentOrganizer,
-    approveJoin
+    updateJoinRequestState
 };

@@ -1,5 +1,5 @@
 import { ConflictError, NotFoundError, ServerError, ValidationError } from '../errors/errors.js';
-import { TournamentState } from '../generated/prisma/enums.js';
+import { RequestState, TournamentState } from '../generated/prisma/enums.js';
 import * as TournamentRepository from '../repositories/tournament.repository.js';
 import * as ParticipantRepository from '../repositories/participant.repository.js';
 import type { TournamentUpdateInput } from '../validators/tournament.validator.js';
@@ -86,21 +86,21 @@ async function handleUpdateTournament(tournamentId: number, dataToUpdate: Tourna
     return TournamentRepository.update(tournamentId, dataToUpdate);
 }
 
-async function handleUpdateTournamentApproval(tournamentId: number, permitted: boolean) {
-    return TournamentRepository.updateApproval(tournamentId, permitted);
+async function handleUpdateTournamentApproval(tournamentId: number, permissionRequestState: RequestState) {
+    return TournamentRepository.updateApproval(tournamentId, permissionRequestState);
 }
 
 async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId: number | null) {
     return TournamentRepository.updateOrganizer(tournamentId, organizerId);
 }
 
-async function handleApproveJoin(tournamentId: number, participantId: number) {
-    if (!TournamentRepository.getById(tournamentId)) {
+async function handleUpdateJoinRequestState(tournamentId: number, participantId: number, joinRequestState: RequestState) {
+    if (!await TournamentRepository.getById(tournamentId)) {
         throw new NotFoundError('tournament not found');
     }
 
     try {
-        return await ParticipantRepository.updateCanParticipate(tournamentId, participantId);
+        return await ParticipantRepository.updateJoinRequestState(tournamentId, participantId, joinRequestState);
     } catch (error) {
         throw error;
     }
@@ -113,5 +113,5 @@ export {
     handleUpdateTournament,
     handleUpdateTournamentApproval,
     handleUpdateTournamentOrganizer,
-    handleApproveJoin
+    handleUpdateJoinRequestState
 };
