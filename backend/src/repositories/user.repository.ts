@@ -1,4 +1,3 @@
-import { id } from "zod/locales";
 import { db } from "../../prisma/db.js";
 
 export interface UserCreateData {
@@ -29,7 +28,7 @@ async function getByEmail(email: string) {
     return user;
 }
 
-function getById(id: number) {
+async function getById(id: number) {
     const user = db.user.findFirst({
         where: { id },
     });

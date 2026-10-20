@@ -23,4 +23,15 @@ if (!connectionString) {
 
 const adapter = new PrismaPg({ connectionString });
 
-export const db = new PrismaClient({ adapter });
+export const db = new PrismaClient({
+	log: [{ emit: "event", level: "query" }],
+	adapter,
+});
+
+db.$on("query", (event) => {
+	if (nodeEnv === "dev" && event.duration >= 1_000) {
+		console.warn(
+			`[prisma] Slow query (${event.duration}ms): ${event.query}`,
+		);
+	}
+});

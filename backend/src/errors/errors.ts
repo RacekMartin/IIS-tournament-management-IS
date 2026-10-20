@@ -13,6 +13,12 @@ export class ServerError extends AppError {
     }
 }
 
+export class NotFoundError extends AppError {
+    constructor(message: string) {
+        super(404, message);
+    }
+}
+
 export class ConflictError extends AppError {
     constructor(message: string) {
         super(409, message);
@@ -26,8 +32,8 @@ export class ValidationError extends AppError {
 }
 
 export class AuthenticationError extends AppError {
-    constructor() {
-        super(401, 'Unauthenticated');
+    constructor(message = 'Unauthenticated - valid credentials are required') {
+        super(401, message);
     }
 }
 

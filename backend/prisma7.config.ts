@@ -13,7 +13,10 @@ const isDev = nodeEnv === "dev";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  migrations: { path: "prisma/migrations" },
+  migrations: {
+    path: "prisma/migrations",
+    seed: "tsx prisma/seed.ts",
+  },
   datasource: {
     url: isDev ? env("DATABASE_URL_LOCAL") : env("DATABASE_URL_PROD"),
     ...(isDev
