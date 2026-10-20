@@ -151,7 +151,7 @@ async function updateTournamentApproval(req: Request<{ tournamentId: string }>, 
     try {
         const data = await TournamentService.handleUpdateTournamentApproval(
             paramsValidationResult.data.tournamentId,
-            bodyValidationResult.data.permitted,
+            bodyValidationResult.data.permissionRequestState,
         );
         return res.status(200).send({ data });
     } catch (error) {
