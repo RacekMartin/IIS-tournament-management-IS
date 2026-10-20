@@ -8,7 +8,6 @@ const app = express();
 const port = process.env.PORT ? process.env.PORT : 8000;
 
 app.use(cookieParser());
-
 app.use(express.json());
 app.use('/api/v1', router);
 

@@ -6,6 +6,13 @@ import { tournamentIdParamsSchema } from "../validators/shared.validator.js";
 
 type TournamentPermission = "organizer" | "admin" | "creator";
 
+/*
+    NOTE: suggested by AI (apply factory design pattern to apply the DRY (Dont Repeat Yourself) principle)
+    requireTournamentPermission is basically a factory which returnes an async function.
+
+    Since the returned function is enclosed inside the function requireTournamentPermission(permission: TournamentPermission)
+    it has access to permission parameter and can execute the logic its logic using the permission parameter.
+*/
 function requireTournamentPermission(permission: TournamentPermission) {
     return async (req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) => {
         const paramsValidationResult = tournamentIdParamsSchema.safeParse(req.params);
@@ -51,6 +58,8 @@ function requireTournamentPermission(permission: TournamentPermission) {
     };
 }
 
+// here the factory is called 3 times - each time with a different permission value which effectively
+// creates 3 instances of the function where each can be called for its specific usecase 
 export const organizerOrHigherPermissionMiddleware = requireTournamentPermission("organizer");
 export const creatorOrAdminPermissionMiddleware = requireTournamentPermission("creator");
 export const adminOnlyPermissionMiddleware = requireTournamentPermission("admin");
