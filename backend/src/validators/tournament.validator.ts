@@ -1,4 +1,5 @@
 import z from "zod";
+import { RequestState } from "../generated/prisma/enums.js";
 
 export const tournamentUpdateBodySchema = z.object({
     name: z.string().trim().min(1).max(50),
@@ -14,7 +15,7 @@ export const tournamentUpdateBodySchema = z.object({
 );
 
 export const tournamentApprovalBodySchema = z.object({
-    permitted: z.boolean(),
+    permissionRequestState: z.enum(RequestState),
 }).strict();
 
 export const tournamentOrganizerBodySchema = z.object({
