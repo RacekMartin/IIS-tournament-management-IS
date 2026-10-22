@@ -1,6 +1,23 @@
 import { db } from "../../prisma/db.js";
 import { RequestState } from "../generated/prisma/client.js";
 import { NotFoundError } from "../errors/errors.js";
+import type { Prisma } from "../generated/prisma/client.js";
+
+type TeamUpdateData = {
+    name: string;
+    description: string | null;
+};
+
+// Every user payload returned by the team endpoints must leave out
+// passwordHash, so the select is shared across all relations.
+const userSelect = {
+    id: true,
+    firstName: true,
+    lastName: true,
+    email: true,
+    isAdmin: true,
+    isDeleted: true,
+} satisfies Prisma.UserSelect;
 
 async function getTeamForMembership(teamId: number) {
     return db.team.findUnique({
@@ -43,7 +60,6 @@ async function removeMembership(userId: number, teamId: number) {
         where: {
             userId,
             teamId,
-            joinRequestState: RequestState.APPROVED,
         },
     });
 
@@ -54,9 +70,99 @@ async function removeMembership(userId: number, teamId: number) {
     return result;
 }
 
+async function listTeams() {
+    return db.team.findMany({
+        where: { isDeleted: false },
+        include: {
+            creator: { select: userSelect },
+            leader: { select: userSelect },
+            members: {
+                where: { joinRequestState: RequestState.APPROVED },
+                include: {
+                    user: { select: userSelect },
+                },
+            },
+        },
+    });
+}
+
+async function getTeamById(id: number) {
+    return db.team.findFirst({
+        where: { id, isDeleted: false },
+        include: {
+            creator: { select: userSelect },
+            leader: { select: userSelect },
+            members: {
+                where: { joinRequestState: RequestState.APPROVED },
+                include: {
+                    user: { select: userSelect },
+                },
+            },
+            participations: {
+                include: { tournament: true },
+            },
+        },
+    });
+}
+
+async function getTeamLogoInfo(id: number) {
+    return db.team.findFirst({
+        where: { id, isDeleted: false },
+        select: { id: true, logo: true },
+    });
+}
+
+async function updateTeam(id: number, data: TeamUpdateData) {
+    return db.team.update({
+        where: { id },
+        data,
+    });
+}
+
+async function updateLogo(id: number, logo: string) {
+    return db.team.update({
+        where: { id },
+        data: { logo },
+    });
+}
+
+async function softDelete(id: number) {
+    return db.team.update({
+        where: { id },
+        data: { isDeleted: true },
+    });
+}
+
+async function updateLeader(teamId: number, userId: number) {
+    return db.team.update({
+        where: { id: teamId },
+        data: { leaderId: userId },
+    });
+}
+
+// A leader adding a member directly creates an approved membership, unlike a
+// self-service join request which starts as UNHANDLED.
+async function addMembership(teamId: number, userId: number) {
+    return db.teamMember.create({
+        data: {
+            teamId,
+            userId,
+            joinRequestState: RequestState.APPROVED,
+        },
+    });
+}
+
 export {
     getTeamForMembership,
     getMembership,
     createJoinRequest,
     removeMembership,
+    listTeams,
+    getTeamById,
+    getTeamLogoInfo,
+    updateTeam,
+    updateLogo,
+    softDelete,
+    updateLeader,
+    addMembership,
 };

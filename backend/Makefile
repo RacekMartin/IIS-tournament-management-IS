@@ -19,21 +19,17 @@ db-migrate:
 db-generate:
 	NODE_ENV=dev npx prisma generate
 
-# Interactive psql session against the local dev database.
 db-shell:
 	psql "$(DB_URL)"
 
-# Just the table list.
 db-tables:
 	psql "$(DB_URL)" -c '\dt'
 
-# Text dump: every row of every public table (pipe to a file or `less`).
 db-dump:
 	@for t in $$(psql "$(DB_URL)" -tAc "select tablename from pg_tables where schemaname = 'public' and tablename <> '_prisma_migrations' order by 1"); do \
 		printf '\n===== %s =====\n' "$$t"; \
 		psql "$(DB_URL)" -P pager=off -c "select * from \"$$t\";"; \
 	done
 
-# Visual table browser at http://localhost:5555.
 db-studio:
 	NODE_ENV=dev npx prisma@7 studio
