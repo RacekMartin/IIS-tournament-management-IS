@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Pencil, Save, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import { Button, IconButton, LinkButton, ConfirmModal } from "../components/ui";
 import "./views.css";
+import { apiErrorMessage } from "../lib/errors.js";
 
 const API_BASE = "http://localhost:8000/api/v1";
 
@@ -56,7 +57,8 @@ export default function ProfileView() {
         const res = await fetch(`${API_BASE}/users/${userId}`);
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 
-        const data: User = await res.json();
+        // Responses are wrapped in `{ data }` by the backend.
+        const { data }: { data: User } = await res.json();
         if (cancelled) return;
 
         setUser(data);
@@ -64,7 +66,7 @@ export default function ProfileView() {
         // 2) Fetch the user's tournament stats
         const statsRes = await fetch(`${API_BASE}/users/${userId}/stats`);
         if (statsRes.ok) {
-          const statsData: UserStat[] = await statsRes.json();
+          const { data: statsData }: { data: UserStat[] } = await statsRes.json();
           if (!cancelled) setStats(statsData);
         }
       } catch (e) {
@@ -98,10 +100,10 @@ export default function ProfileView() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? `Save failed: ${res.status}`);
+        throw new Error(apiErrorMessage(body, `Save failed: ${res.status}`));
       }
 
-      const updated: User = await res.json();
+      const { data: updated }: { data: User } = await res.json();
       setUser(updated);         
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -123,10 +125,10 @@ export default function ProfileView() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? `Request failed: ${res.status}`);
+        throw new Error(apiErrorMessage(body, `Request failed: ${res.status}`));
       }
 
-      const updated: User = await res.json();
+      const { data: updated }: { data: User } = await res.json();
       setUser(updated);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -143,10 +145,10 @@ export default function ProfileView() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? `Request failed: ${res.status}`);
+        throw new Error(apiErrorMessage(body, `Request failed: ${res.status}`));
       }
 
-      const updated: User = await res.json();
+      const { data: updated }: { data: User } = await res.json();
       setUser(updated);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");

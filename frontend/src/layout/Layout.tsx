@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import UserMenu from "./UserMenu";
+import { useInboxEvents } from "../hooks/useInboxEvents";
 import "./layout.css";
 
 export default function Layout() {
@@ -8,7 +10,17 @@ export default function Layout() {
 
   // TODO: add login and stuff
   const user = { username: "username"};
-  const unreadCount = 3;
+
+  // TODO: replace with the real logged-in user id once auth exists.
+  const userId = 1;
+
+  // Incremented whenever new inbox messages arrive, so the Inbox view refetches.
+  const [refreshSignal, setRefreshSignal] = useState(0);
+
+  const { unreadCount, setUnreadCount } = useInboxEvents({
+    userId,
+    onNewMessage: () => setRefreshSignal((n) => n + 1),
+  });
   const signOut = () => {
     /* clear session, then: */
     // navigate to login page
@@ -29,7 +41,13 @@ export default function Layout() {
         </header>
 
         <main className="shell__view">
-          <Outlet />
+          <Outlet
+            context={{
+              userId,
+              refreshSignal,
+              onMarkedSeen: (count: number) => setUnreadCount(count),
+            }}
+          />
         </main>
       </div>
     </div>

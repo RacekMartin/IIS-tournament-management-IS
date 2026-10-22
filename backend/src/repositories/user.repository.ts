@@ -1,4 +1,6 @@
 import { db } from "../../prisma/db.js";
+import type { Prisma } from "../generated/prisma/client.js";
+import type { UserUpdateInput } from "../validators/user.validator.js";
 
 export interface UserCreateData {
     firstName: string,
@@ -6,6 +8,23 @@ export interface UserCreateData {
     email: string,
     passwordHash: string
 };
+
+const profileSelect = {
+    id: true,
+    firstName: true,
+    lastName: true,
+    email: true,
+    isAdmin: true,
+    isDeleted: true,
+    memberships: {
+        include: {
+            team: true,
+        },
+    },
+    createdTeams: true,
+    ledTeams: true,
+    createdTournaments: true,
+} satisfies Prisma.UserSelect;
 
 async function create(data: UserCreateData) {
     const user = await db.user.create({
@@ -35,4 +54,62 @@ async function getById(id: number) {
     return user;
 }
 
-export { getByEmail, getById, create }
+async function getProfileById(id: number) {
+    return db.user.findUnique({
+        where: { id },
+        select: profileSelect,
+    });
+}
+
+async function getParticipationsByUserId(id: number) {
+    return db.participant.findMany({
+        where: { userId: id },
+        include: {
+            tournament: {
+                select: {
+                    id: true,
+                    name: true,
+                },
+            },
+        },
+    });
+}
+
+async function updateProfile(id: number, data: UserUpdateInput) {
+    return db.user.update({
+        where: { id },
+        data: {
+            firstName: data.firstName,
+            lastName: data.lastName,
+            email: data.email,
+        },
+        select: profileSelect,
+    });
+}
+
+async function promoteToAdmin(id: number) {
+    return db.user.update({
+        where: { id },
+        data: { isAdmin: true },
+        select: profileSelect,
+    });
+}
+
+async function softDelete(id: number) {
+    return db.user.update({
+        where: { id },
+        data: { isDeleted: true },
+        select: profileSelect,
+    });
+}
+
+export {
+    getByEmail,
+    getById,
+    create,
+    getProfileById,
+    getParticipationsByUserId,
+    updateProfile,
+    promoteToAdmin,
+    softDelete,
+}
