@@ -4,6 +4,7 @@ import { Crown, ImagePlus, LogOut, Pencil, Plus, Save, Trash2, Undo2, UserMinus,
 import { Button, IconButton, LinkButton, Pill, ConfirmModal } from "../components/ui";
 import "./views.css";
 import { useNavigate, useParams } from "react-router-dom";
+import { apiErrorMessage } from "../lib/errors.js";
 
 const API_BASE = "http://localhost:8000/api/v1";
 const API_ORIGIN = new URL(API_BASE).origin;
@@ -81,11 +82,6 @@ function TeamLogo({ name, logo }: { name: string; logo: string | null }) {
   );
   const imgRef = useRef<HTMLImageElement | null>(null);
 
-  // Track load/error with native listeners. A cached image can finish before
-  // the `load` listener is attached (e.g. when navigating back to this page),
-  // so a React `onLoad` would never fire and the spinner would spin forever.
-  // `complete` is true once the image has finished (success or failure), and
-  // `naturalWidth` distinguishes a decoded image from a broken one.
   useEffect(() => {
     const img = imgRef.current;
     if (!logo || !img) return;
@@ -160,7 +156,7 @@ export default function TeamView() {
       setError(null);
 
       try {
-        const res = await fetch(`${API_BASE}/teams/${teamId}`);
+        const res = await fetch(`${API_BASE}/team/${teamId}`);
         if (!res.ok) {
           if (cancelled) return;
           setError(`Request failed: ${res.status}`);
@@ -168,7 +164,8 @@ export default function TeamView() {
           return;
         }
 
-        const data: Team = await res.json();
+        // Responses are wrapped in `{ data }` by the backend.
+        const { data }: { data: Team } = await res.json();
         if (cancelled) return;
 
         // Single request: the team payload already contains its members.
@@ -216,31 +213,31 @@ export default function TeamView() {
       if (draft.logoFile) {
         const formData = new FormData();
         formData.append("logo", draft.logoFile);
-        const res = await fetch(`${API_BASE}/teams/${id}/logo`, {
+        const res = await fetch(`${API_BASE}/team/${id}/logo`, {
           method: "POST",
           body: formData,
         });
         if (!res.ok) {
           const body = await res.json().catch(() => null);
-          throw new Error(body?.error ?? `Logo upload failed: ${res.status}`);
+          throw new Error(apiErrorMessage(body, `Logo upload failed: ${res.status}`));
         }
-        const updated: Team = await res.json();
+        const { data: updated }: { data: Team } = await res.json();
         setTeam((t) => (t ? { ...t, ...updated } : updated));
       }
 
       // Update name/description when either changed.
       const description = draft.description.trim() || null;
       if (draft.name.trim() !== team.name || description !== team.description) {
-        const res = await fetch(`${API_BASE}/teams/${id}`, {
+        const res = await fetch(`${API_BASE}/team/${id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: draft.name, description }),
         });
         if (!res.ok) {
           const body = await res.json().catch(() => null);
-          throw new Error(body?.error ?? `Save failed: ${res.status}`);
+          throw new Error(apiErrorMessage(body, `Save failed: ${res.status}`));
         }
-        const updated: Team = await res.json();
+        const { data: updated }: { data: Team } = await res.json();
         setTeam((t) => (t ? { ...t, ...updated } : updated));
       }
     } catch (err) {
@@ -259,14 +256,16 @@ export default function TeamView() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/teams/${teamId}/leave`, {
-        method: "POST",
+      // Leaving is a single endpoint with the team id in the body. `userId` is a
+      // temporary fallback until cookie auth is enabled on the backend.
+      const res = await fetch(`${API_BASE}/team/leave`, {
+        method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: currentUserId }),
+        body: JSON.stringify({ teamId: Number(teamId), userId: currentUserId }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? `Failed to leave team: ${res.status}`);
+        throw new Error(apiErrorMessage(body, `Failed to leave team: ${res.status}`));
       }
       navigate("/tournaments", { replace: true });
     } catch (err) {
@@ -278,7 +277,7 @@ export default function TeamView() {
     if (!teamId) return;
 
     try {
-      const res = await fetch(`${API_BASE}/teams/${teamId}`, {
+      const res = await fetch(`${API_BASE}/team/${teamId}`, {
         method: "DELETE", 
       });
       if (!res.ok) {
@@ -315,14 +314,14 @@ export default function TeamView() {
 
     setMemberError(null);
     try {
-      const res = await fetch(`${API_BASE}/teams/${team.id}/add-members`, {
+      const res = await fetch(`${API_BASE}/team/${team.id}/add-members`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setMemberError(body?.error ?? `Failed to add member: ${res.status}`);
+        setMemberError(apiErrorMessage(body, `Failed to add member: ${res.status}`));
         return;
       }
 
@@ -340,12 +339,12 @@ export default function TeamView() {
   const removeMember = async (userId: number) => {
     if (!team) return;
     try {
-      const res = await fetch(`${API_BASE}/teams/${team.id}/members/${userId}`, {
+      const res = await fetch(`${API_BASE}/team/${team.id}/members/${userId}`, {
         method: "DELETE",
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setMemberError(body?.error ?? `Failed to remove member: ${res.status}`);
+        setMemberError(apiErrorMessage(body, `Failed to remove member: ${res.status}`));
         return;
       }
       setTeamMembers((prev) => prev.filter((m) => m.userId !== userId));
@@ -361,14 +360,14 @@ export default function TeamView() {
     if (!team) return;
 
     try {
-      const res = await fetch(`${API_BASE}/teams/${team.id}/make-leader`, {
+      const res = await fetch(`${API_BASE}/team/${team.id}/make-leader`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setError(body?.error ?? `Failed to make leader: ${res.status}`);
+        setError(apiErrorMessage(body, `Failed to make leader: ${res.status}`));
         return;
       }
 
@@ -394,6 +393,8 @@ export default function TeamView() {
   if (!team) return <p className="view__empty team">Team not found.</p>;
 
   const atLimit = teamMembers.length >= team.membersLimit;
+  const isLeader = team.leaderId === currentUserId;
+  const isMember = teamMembers.some((m) => m.userId === currentUserId);
 
   const query = memberSearch.trim().toLowerCase();
   const filteredUsers = ALL_USERS.filter(
@@ -440,24 +441,17 @@ export default function TeamView() {
               ) : (
                 <>
                   <h1>{team.name}</h1>
-                  {currentUserId === team.leaderId && (<IconButton icon={Pencil} label="Edit team" size="sm" onClick={startEdit}/>) }
+                  {isLeader && (<IconButton icon={Pencil} label="Edit team" size="sm" onClick={startEdit}/>) }
                 </>
               )}
             </div>
             <div className="actions">
-              <Button
-                icon={LogOut}
-                onClick={confirmLeave}
-                disabled={team.leaderId === currentUserId}
-                title={
-                  team.leaderId === currentUserId
-                    ? "Assign a new leader or delete the team first"
-                    : undefined
-                }
-              >
-                Leave
-              </Button>
-              {currentUserId === team.leaderId && <IconButton icon={Trash2} label="Delete team" onClick={confirmDeleteTeam}/>}
+              {isMember && !isLeader && (
+                <Button icon={LogOut} onClick={confirmLeave}>
+                  Leave
+                </Button>
+              )}
+              {isLeader && <IconButton icon={Trash2} label="Delete team" onClick={confirmDeleteTeam}/>}
             </div>
           </div>
 
@@ -490,9 +484,9 @@ export default function TeamView() {
         <div className="row-between">
           <h2>Team members</h2>
           <Button icon={Plus} size="sm" onClick={openMemberModal}
-              disabled={team.leaderId !== currentUserId}
+              disabled={!isLeader}
               title={
-                team.leaderId !== currentUserId
+                !isLeader
                   ? "Only the team leader can add members"
                   : undefined
               }>Add</Button>
@@ -506,10 +500,10 @@ export default function TeamView() {
                 {m.userId === team.leaderId && <Pill>Leader</Pill>}
               </div>
 
-              {currentUserId === team.leaderId && m.userId !== team.leaderId &&  (<Button icon={Crown} size="sm" onClick={() => confirmMakeLeader(m.userId, fullName(m.user))}>
+              {isLeader && m.userId !== team.leaderId &&  (<Button icon={Crown} size="sm" onClick={() => confirmMakeLeader(m.userId, fullName(m.user))}>
                 Make leader
               </Button>)}
-              {currentUserId === team.leaderId && m.userId !== team.leaderId && (
+              {isLeader && m.userId !== team.leaderId && (
               <IconButton
                 icon={Trash2}
                 label={`Remove ${fullName(m.user)}`}
@@ -563,7 +557,7 @@ export default function TeamView() {
                         {isMember ? (
                           <>
                             <span className="modal__added">Added</span>
-                            { currentUserId === team.leaderId && u.id !== team.leaderId && (
+                            { isLeader && u.id !== team.leaderId && (
                             <IconButton
                               icon={UserMinus}
                               label={`Remove ${fullName(u)}`}

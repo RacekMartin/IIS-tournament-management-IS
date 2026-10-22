@@ -12,7 +12,7 @@ export default function Layout() {
   const user = { username: "username"};
 
   // TODO: replace with the real logged-in user id once auth exists.
-  const userId = 19;
+  const userId = 1;
 
   // Incremented whenever new inbox messages arrive, so the Inbox view refetches.
   const [refreshSignal, setRefreshSignal] = useState(0);

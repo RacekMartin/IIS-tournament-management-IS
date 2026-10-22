@@ -4,23 +4,20 @@ import { Check, Search, X } from "lucide-react";
 import { Pill } from "../components/ui";
 import PageHeader from "../layout/PageHeader";
 import "./views.css";
+import { apiErrorMessage } from "../lib/errors.js";
 
 const API_BASE = "http://localhost:8000/api/v1";
-const CURRENT_USER_ID = 19; // TODO: remove once auth is implemented
+const CURRENT_USER_ID = 1; // TODO: remove once auth is implemented
 export type InboxMessage = {
   id: string;
   title: string;
   content: string;
-  /** true = unseen. The "Mark as seen" checkbox is checked when this is false. */
   isNew: boolean;
 };
 
-/** Data provided by the layout via <Outlet context={...}>. */
 export type InboxOutletContext = {
   userId: number;
-  /** Incremented whenever new inbox messages arrive; triggers a refetch. */
   refreshSignal: number;
-  /** Called with the new unread count after a message is marked seen. */
   onMarkedSeen: (unreadCount: number) => void;
 };
 
@@ -71,7 +68,8 @@ export default function InboxView() {
         setError(null);
         const res = await fetch(`${API_BASE}/messages/${CURRENT_USER_ID}`);
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-        const data: RawMessage[] = await res.json();
+        // Responses are wrapped in `{ data }` by the backend.
+        const { data }: { data: RawMessage[] } = await res.json();
         if (!cancelled) setMessages(data.map(toInboxMessage));
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Something went wrong");
@@ -94,14 +92,14 @@ export default function InboxView() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? `Request failed: ${res.status}`);
+        throw new Error(apiErrorMessage(body, `Request failed: ${res.status}`));
       }
-      const { unreadCount } = (await res.json()) as { unreadCount: number };
+      const { data } = (await res.json()) as { data: { unreadCount: number } };
+      const unreadCount = data.unreadCount;
 
       setMessages((msgs) => msgs.map((m) => (m.id === id ? { ...m, isNew: false } : m)));
       onMarkedSeen(unreadCount);
     } catch (e) {
-      // Leave the message unseen; the controlled checkbox snaps back.
       console.error("Failed to mark message as seen", e);
     }
   }
