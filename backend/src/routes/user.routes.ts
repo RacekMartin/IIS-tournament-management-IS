@@ -24,26 +24,23 @@ userRouter.get(
 // The future auth check is: the user themselves or an admin.
 userRouter.put(
     "/:userId",
-    // TODO(auth): enable once the frontend supports authentication.
-    // authenticationMiddleware,
-    // selfOrAdminPermissionMiddleware,
+    authenticationMiddleware,
+    selfOrAdminPermissionMiddleware,
     UserController.updateUser,
 );
 
 userRouter.put(
     "/:userId/make-admin",
-    // TODO(auth): enable once the frontend supports authentication.
-    // authenticationMiddleware,
-    // adminOnlyPermissionMiddleware,
+    authenticationMiddleware,
+    adminOnlyPermissionMiddleware,
     UserController.promoteUserToAdmin,
 );
 
 // The future auth check is: the user themselves or an admin.
 userRouter.delete(
     "/:userId",
-    // TODO(auth): enable once the frontend supports authentication.
-    // authenticationMiddleware,
-    // selfOrAdminPermissionMiddleware,
+    authenticationMiddleware,
+    selfOrAdminPermissionMiddleware,
     UserController.deleteUser,
 );
 

@@ -2,20 +2,18 @@ import { Router } from "express";
 import * as InboxController from "../controllers/inbox.controller.js";
 import { authenticationMiddleware } from "../middleware/authentication.middleware.js";
 
-// Mounted at /api/v1/messages. Authentication is pending frontend support, so
-// the user id is read from the path for now.
+// Mounted at /api/v1/messages. The authenticated user's ID comes from the
+// authentication middleware, not from client-provided parameters.
 const inboxRouter = Router();
 
 inboxRouter.get(
-    "/:userId",
-    // TODO(auth): enable once the frontend supports authentication.
-    // authenticationMiddleware,
+    "/",
+    authenticationMiddleware,
     InboxController.getInbox,
 );
 inboxRouter.patch(
-    "/:messageId/seen/:userId",
-    // TODO(auth): enable once the frontend supports authentication.
-    // authenticationMiddleware,
+    "/:messageId/seen",
+    authenticationMiddleware,
     InboxController.markSeen,
 );
 
