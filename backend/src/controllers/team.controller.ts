@@ -28,8 +28,7 @@ async function requestJoinTeam(req: Request, res: Response, next: NextFunction) 
         });
     }
 
-    // TODO(auth): read the user from req.userId only; the body fallback exists until the frontend supports authentication.
-    const userId = req.userId ?? bodyValidationResult.data.userId;
+    const userId = req.userId;
     if (!userId) {
         return next(new AuthenticationError());
     }
@@ -50,8 +49,7 @@ async function leaveTeam(req: Request, res: Response, next: NextFunction) {
         });
     }
 
-    // TODO(auth): read the user from req.userId only; the body fallback exists until the frontend supports authentication.
-    const userId = req.userId ?? bodyValidationResult.data.userId;
+    const userId = req.userId;
     if (!userId) {
         return next(new AuthenticationError());
     }

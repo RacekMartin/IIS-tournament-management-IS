@@ -1,21 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 import * as InboxService from "../services/inbox.service.js";
-import { eventsQuerySchema } from "../validators/inbox.validator.js";
+import { AuthenticationError } from "../errors/errors.js";
 
-// How often to check the inbox for new messages while a client is connected
 const POLL_INTERVAL_MS = 5_000;
-// Keep the connection alive so proxies/load balancers don't drop it silently
 const HEARTBEAT_MS = 15_000;
-
-// Resolves the id of the currently authenticated user.
-// TODO: Auth is not implemented yet. For now the client passes its own id as a
-// query parameter. Once cookie-based auth lands, replace this with reading the
-// user from the request (e.g. `req.user.id` populated by an auth middleware)
-// and drop the `userId` query parameter entirely.
-function currentUserId(req: Request): number | null {
-    const validationResult = eventsQuerySchema.safeParse(req.query);
-    return validationResult.success ? validationResult.data.userId : null;
-}
 
 function sendEvent(res: Response, event: string, data: unknown): void {
     res.write(`event: ${event}\n`);
@@ -26,9 +14,9 @@ function sendEvent(res: Response, event: string, data: unknown): void {
 // Server-Sent Events stream. Notifies the client whenever it has new inbox
 // messages so it can (re)fetch them over the regular REST API.
 async function streamInbox(req: Request, res: Response, next: NextFunction) {
-    const userId = currentUserId(req);
-    if (userId === null) {
-        return res.status(401).json({ error: "Unauthorized" });
+    const userId = req.userId;
+    if (!userId) {
+        return next(new AuthenticationError());
     }
 
     // Resolve the initial state before the stream is opened so a database
@@ -61,11 +49,8 @@ async function streamInbox(req: Request, res: Response, next: NextFunction) {
             ]);
 
             if (maxId > lastMaxId) {
-                // A new message arrived: tell the client to refetch (badge also updates).
                 sendEvent(res, "new-message", { unreadCount: count });
             } else if (count !== lastCount) {
-                // Count changed without a new message (e.g. marked seen in another
-                // tab); just push the corrected count.
                 sendEvent(res, "sync", { unreadCount: count });
             }
 

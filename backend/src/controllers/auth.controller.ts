@@ -3,7 +3,7 @@ import z from 'zod';
 
 import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from '../validators/auth.validator.js';
 import * as AuthService from '../services/auth.service.js';
-import { ServerError } from '../errors/errors.js';
+import { AuthenticationError, ServerError } from '../errors/errors.js';
 
 
 async function register(req: Request, res: Response, next: NextFunction) {
@@ -116,4 +116,17 @@ async function refresh(req: Request, res: Response, next: NextFunction) {
     }
 }
 
-export { register, login, logout, refresh };
+async function getCurrentUser(req: Request, res: Response, next: NextFunction) {
+    if (!req.userId) {
+        return next(new AuthenticationError());
+    }
+
+    try {
+        const data = await AuthService.handleGetCurrentUser(req.userId);
+        return res.status(200).send({ data });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+export { register, login, logout, refresh, getCurrentUser };
