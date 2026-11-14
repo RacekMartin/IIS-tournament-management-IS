@@ -14,9 +14,12 @@ const ITEMS: NavItem[] = [
 type SidebarProps = {
   /** Number shown as a badge on the Inbox link. Hidden when 0. */
   unreadCount?: number;
+  isAuthenticated?: boolean;
 };
 
-export default function Sidebar({ unreadCount = 0 }: SidebarProps) {
+export default function Sidebar({ unreadCount = 0, isAuthenticated = false }: SidebarProps) {
+  const visibleItems = ITEMS.filter((item) => item.to !== "/inbox" || isAuthenticated);
+
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
@@ -25,7 +28,7 @@ export default function Sidebar({ unreadCount = 0 }: SidebarProps) {
 
       <nav aria-label="Main">
         <ul className="sidebar__list">
-          {ITEMS.map(({ to, label, icon: Icon }) => (
+          {visibleItems.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <NavLink
                 to={to}

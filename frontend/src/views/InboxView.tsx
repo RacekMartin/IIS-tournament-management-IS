@@ -5,9 +5,9 @@ import { Pill } from "../components/ui";
 import PageHeader from "../layout/PageHeader";
 import "./views.css";
 import { apiErrorMessage } from "../lib/errors.js";
+import { apiFetch } from "../lib/api.js";
 
 const API_BASE = "http://localhost:8000/api/v1";
-const CURRENT_USER_ID = 1; // TODO: remove once auth is implemented
 export type InboxMessage = {
   id: string;
   title: string;
@@ -16,7 +16,7 @@ export type InboxMessage = {
 };
 
 export type InboxOutletContext = {
-  userId: number;
+  userId?: number;
   refreshSignal: number;
   onMarkedSeen: (unreadCount: number) => void;
 };
@@ -60,13 +60,15 @@ export default function InboxView() {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
+    if (userId == null) return;
+
     let cancelled = false; // ignore the result if we unmounted/navigated away
 
     async function load() {
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${API_BASE}/messages/${CURRENT_USER_ID}`);
+        const res = await apiFetch(`${API_BASE}/messages`);
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
         // Responses are wrapped in `{ data }` by the backend.
         const { data }: { data: RawMessage[] } = await res.json();
@@ -87,7 +89,7 @@ export default function InboxView() {
 
   async function markSeen(id: string) {
     try {
-      const res = await fetch(`${API_BASE}/messages/${id}/seen/${CURRENT_USER_ID}`, {
+      const res = await apiFetch(`${API_BASE}/messages/${id}/seen`, {
         method: "PATCH",
       });
       if (!res.ok) {
@@ -109,6 +111,17 @@ export default function InboxView() {
     if (!q) return messages;
     return messages.filter((m) => `${m.title} ${m.content}`.toLowerCase().includes(q));
   }, [messages, query]);
+
+  if (userId == null) {
+    return (
+      <>
+        <PageHeader title="Inbox" description="Sign in to view your messages and notifications." />
+        <div className="view__body">
+          <p className="view__empty inbox__empty">Your inbox is available after you sign in.</p>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

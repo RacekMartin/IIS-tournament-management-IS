@@ -3,8 +3,10 @@ import { createPortal } from "react-dom";
 import { Crown, ImagePlus, LogOut, Pencil, Plus, Save, Trash2, Undo2, UserMinus, X } from "lucide-react";
 import { Button, IconButton, LinkButton, Pill, ConfirmModal } from "../components/ui";
 import "./views.css";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { apiErrorMessage } from "../lib/errors.js";
+import { apiFetch } from "../lib/api.js";
+import type { CurrentUser } from "../lib/auth.js";
 
 const API_BASE = "http://localhost:8000/api/v1";
 const API_ORIGIN = new URL(API_BASE).origin;
@@ -48,9 +50,6 @@ export type Team = {
   leaderId: number;
   members: TeamMember[];
 };
-
-const currentUserId = 22; // TODO: replace with real user ID
-                          // Currently David Brown
 
 function initials(name: string): string {
   return name
@@ -127,6 +126,7 @@ function TeamLogo({ name, logo }: { name: string; logo: string | null }) {
 export default function TeamView() {
   const { teamId } = useParams<{ teamId: string }>();
   const navigate = useNavigate();
+  const { currentUser } = useOutletContext<{ currentUser: CurrentUser | null }>();
 
   const [team, setTeam] = useState<Team | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -156,7 +156,7 @@ export default function TeamView() {
       setError(null);
 
       try {
-        const res = await fetch(`${API_BASE}/team/${teamId}`);
+        const res = await apiFetch(`${API_BASE}/team/${teamId}`);
         if (!res.ok) {
           if (cancelled) return;
           setError(`Request failed: ${res.status}`);
@@ -213,7 +213,7 @@ export default function TeamView() {
       if (draft.logoFile) {
         const formData = new FormData();
         formData.append("logo", draft.logoFile);
-        const res = await fetch(`${API_BASE}/team/${id}/logo`, {
+        const res = await apiFetch(`${API_BASE}/team/${id}/logo`, {
           method: "POST",
           body: formData,
         });
@@ -228,7 +228,7 @@ export default function TeamView() {
       // Update name/description when either changed.
       const description = draft.description.trim() || null;
       if (draft.name.trim() !== team.name || description !== team.description) {
-        const res = await fetch(`${API_BASE}/team/${id}`, {
+        const res = await apiFetch(`${API_BASE}/team/${id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: draft.name, description }),
@@ -251,17 +251,16 @@ export default function TeamView() {
 
   const onLeave = async () => {
     if (!teamId) return;
-    if (team?.leaderId === currentUserId) {
+    if (currentUser && team?.leaderId === currentUser.id) {
       setError("You cannot leave the team because you are the leader. Please assign a new leader or delete the team.");
       return;
     }
     try {
-      // Leaving is a single endpoint with the team id in the body. `userId` is a
-      // temporary fallback until cookie auth is enabled on the backend.
-      const res = await fetch(`${API_BASE}/team/leave`, {
+      // The server derives the acting user from the access token.
+      const res = await apiFetch(`${API_BASE}/team/leave`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId: Number(teamId), userId: currentUserId }),
+        body: JSON.stringify({ teamId: Number(teamId) }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -277,7 +276,7 @@ export default function TeamView() {
     if (!teamId) return;
 
     try {
-      const res = await fetch(`${API_BASE}/team/${teamId}`, {
+      const res = await apiFetch(`${API_BASE}/team/${teamId}`, {
         method: "DELETE", 
       });
       if (!res.ok) {
@@ -314,7 +313,7 @@ export default function TeamView() {
 
     setMemberError(null);
     try {
-      const res = await fetch(`${API_BASE}/team/${team.id}/add-members`, {
+      const res = await apiFetch(`${API_BASE}/team/${team.id}/add-members`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId }),
@@ -339,7 +338,7 @@ export default function TeamView() {
   const removeMember = async (userId: number) => {
     if (!team) return;
     try {
-      const res = await fetch(`${API_BASE}/team/${team.id}/members/${userId}`, {
+      const res = await apiFetch(`${API_BASE}/team/${team.id}/members/${userId}`, {
         method: "DELETE",
       });
       if (!res.ok) {
@@ -360,7 +359,7 @@ export default function TeamView() {
     if (!team) return;
 
     try {
-      const res = await fetch(`${API_BASE}/team/${team.id}/make-leader`, {
+      const res = await apiFetch(`${API_BASE}/team/${team.id}/make-leader`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId }),
@@ -393,8 +392,11 @@ export default function TeamView() {
   if (!team) return <p className="view__empty team">Team not found.</p>;
 
   const atLimit = teamMembers.length >= team.membersLimit;
-  const isLeader = team.leaderId === currentUserId;
-  const isMember = teamMembers.some((m) => m.userId === currentUserId);
+  const isLeader = currentUser !== null && team.leaderId === currentUser.id;
+  const isCreator = currentUser !== null && team.creatorId === currentUser.id;
+  const canEditTeam = isLeader || isCreator;
+  const canDeleteTeam = isCreator || (currentUser !== null && currentUser.isAdmin);
+  const isMember = currentUser !== null && teamMembers.some((m) => m.userId === currentUser.id);
 
   const query = memberSearch.trim().toLowerCase();
   const filteredUsers = ALL_USERS.filter(
@@ -441,7 +443,7 @@ export default function TeamView() {
               ) : (
                 <>
                   <h1>{team.name}</h1>
-                  {isLeader && (<IconButton icon={Pencil} label="Edit team" size="sm" onClick={startEdit}/>) }
+                  {canEditTeam && (<IconButton icon={Pencil} label="Edit team" size="sm" onClick={startEdit}/>) }
                 </>
               )}
             </div>
@@ -451,7 +453,7 @@ export default function TeamView() {
                   Leave
                 </Button>
               )}
-              {isLeader && <IconButton icon={Trash2} label="Delete team" onClick={confirmDeleteTeam}/>}
+              {canDeleteTeam && <IconButton icon={Trash2} label="Delete team" onClick={confirmDeleteTeam}/>}
             </div>
           </div>
 
