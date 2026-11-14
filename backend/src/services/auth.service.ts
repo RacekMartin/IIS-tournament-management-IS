@@ -141,6 +141,21 @@ async function handleRefresh(refreshToken: string | undefined) {
     }
 }
 
+async function handleGetCurrentUser(userId: number) {
+    const user = await UserRepository.getCurrentUserById(userId);
+    if (!user || user.isDeleted) {
+        throw new AuthenticationError();
+    }
+
+    return {
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        isAdmin: user.isAdmin,
+    };
+}
+
 // HELPERS
 
 async function provideTokens(userId: number) {
@@ -163,4 +178,4 @@ async function provideTokens(userId: number) {
     return { refreshToken, accessToken }
 }
 
-export { handleRegistration, handleLogin, handleLogout, handleRefresh };
+export { handleRegistration, handleLogin, handleLogout, handleRefresh, handleGetCurrentUser };
