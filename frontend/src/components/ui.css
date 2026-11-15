@@ -65,7 +65,7 @@
   border-radius: 999px;
   background: linear-gradient(110deg, var(--accent), var(--sunset));
   color: #261223;
-  box-shadow: 0 0 14px rgba(255, 104, 168, .18);
+  box-shadow: 0 0 14px rgba(255, 104, 168, .3), 0 0 28px rgba(255, 76, 153, .14);
 }
 
 /* ---------- Confirm modal (confirmation dialog for destructive actions) ---------- */

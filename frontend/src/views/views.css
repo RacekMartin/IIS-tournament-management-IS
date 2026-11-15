@@ -32,6 +32,7 @@
   background: var(--accent);
   color: var(--secondary);
   font: 700 32px var(--font-head);
+  box-shadow: 0 0 22px rgba(255, 104, 168, .34), 0 0 48px rgba(255, 104, 168, .16);
 }
 .team__logo img { width: 100%; height: 100%; object-fit: cover; }
 .team__logo-spinner {
@@ -124,7 +125,10 @@
 .inbox { display: grid; gap: 14px; margin-top: 20px; }
 .inbox__empty { margin: 20px 0 0; opacity: .85; }
 .msg { background: var(--primary-dark); border-radius: 14px; padding: 14px 16px 16px; }
-.msg--new { border-left: 4px solid var(--accent); }
+.msg--new {
+  border-left: 4px solid var(--accent);
+  box-shadow: inset 12px 0 22px -20px rgba(255, 104, 168, .65), 0 0 20px rgba(255, 76, 153, .11);
+}
 .msg__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .msg__title { display: flex; align-items: center; gap: 10px; font: 600 17px var(--font-head); }
 .msg__body { background: var(--primary); border-radius: 10px; padding: 12px 14px; line-height: 1.5; min-height: 64px; }
@@ -136,7 +140,7 @@
   background: var(--primary-dark); color: var(--text); font: 500 16px var(--font-ui);
 }
 .search__input::placeholder { color: rgba(255, 255, 255, .65); }
-.search__input:focus { outline: none; border-color: var(--accent); }
+.search__input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px rgba(255, 104, 168, .3), 0 0 22px rgba(255, 76, 153, .19); }
 .search__icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; opacity: .85; }
 .search__clear {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
@@ -154,7 +158,7 @@
 }
 .check__box svg { opacity: 0; }
 .check:hover .check__box { background: var(--primary); }
-.check input:checked + .check__box { background: var(--accent); }
+.check input:checked + .check__box { background: var(--accent); box-shadow: 0 0 8px rgba(255, 104, 168, .85), 0 0 22px rgba(255, 76, 153, .46); }
 .check input:checked + .check__box svg { opacity: 1; }
 .check input:focus-visible + .check__box { outline: 3px solid var(--accent); outline-offset: 2px; }
 
