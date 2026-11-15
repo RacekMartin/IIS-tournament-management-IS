@@ -12,7 +12,6 @@ const ITEMS: NavItem[] = [
 ];
 
 type SidebarProps = {
-  /** Number shown as a badge on the Inbox link. Hidden when 0. */
   unreadCount?: number;
   isAuthenticated?: boolean;
 };

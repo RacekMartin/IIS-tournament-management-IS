@@ -12,6 +12,11 @@ import {
 const userRouter = Router();
 
 userRouter.get(
+    "/",
+    UserController.listUsers,
+);
+
+userRouter.get(
     "/:userId/stats",
     UserController.getUserStats,
 );

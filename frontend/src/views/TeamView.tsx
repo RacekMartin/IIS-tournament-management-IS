@@ -64,17 +64,6 @@ function fullName(user: User): string {
   return `${user.firstName} ${user.lastName}`.trim();
 }
 
-// TODO: fetch from GET /api/users once a list endpoint exists. Temporary mock
-// for the member picker (frontend-only). Mirrors the users currently seeded
-// in the database.
-const ALL_USERS: User[] = [
-  { id: 19, firstName: "Alice", lastName: "Johnson", email: "alice@example.com", isAdmin: true },
-  { id: 20, firstName: "Bob", lastName: "Smith", email: "bob@example.com", isAdmin: false, isDeleted: true },
-  { id: 21, firstName: "Carol", lastName: "White", email: "carol@example.com", isAdmin: false },
-  { id: 22, firstName: "David", lastName: "Brown", email: "david@example.com", isAdmin: false },
-  { id: 23, firstName: "Eve", lastName: "Davis", email: "eve@example.com", isAdmin: false },
-];
-
 function TeamLogo({ name, logo }: { name: string; logo: string | null }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">(
     logo ? "loading" : "loaded",
@@ -130,6 +119,8 @@ export default function TeamView() {
 
   const [team, setTeam] = useState<Team | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [usersError, setUsersError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -185,6 +176,32 @@ export default function TeamView() {
       cancelled = true;
     };
   }, [teamId]); // Refetch the team data whenever the teamId changes
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUsers() {
+      try {
+        const res = await apiFetch(`${API_BASE}/users`);
+        if (!res.ok) {
+          throw new Error(`Failed to load users: ${res.status}`);
+        }
+
+        // Responses are wrapped in `{ data }` by the backend.
+        const { data }: { data: User[] } = await res.json();
+        if (!cancelled) setAllUsers(data);
+      } catch (err) {
+        if (!cancelled) {
+          setUsersError(err instanceof Error ? err.message : "Network error");
+        }
+      }
+    }
+
+    loadUsers();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const startEdit = () => {
     if (!team) return;
@@ -308,7 +325,7 @@ export default function TeamView() {
     if (teamMembers.length >= team.membersLimit) return;
     if (teamMembers.some((m) => m.userId === userId)) return;
 
-    const user = ALL_USERS.find((u) => u.id === userId);
+    const user = allUsers.find((u) => u.id === userId);
     if (!user) return;
 
     setMemberError(null);
@@ -399,7 +416,7 @@ export default function TeamView() {
   const isMember = currentUser !== null && teamMembers.some((m) => m.userId === currentUser.id);
 
   const query = memberSearch.trim().toLowerCase();
-  const filteredUsers = ALL_USERS.filter(
+  const filteredUsers = allUsers.filter(
     (u) =>
       !u.isDeleted &&
       (query
@@ -546,6 +563,7 @@ export default function TeamView() {
               )}
 
               {memberError && <p className="modal__limit">{memberError}</p>}
+              {usersError && <p className="modal__limit">{usersError}</p>}
 
               {filteredUsers.length === 0 ? (
                 <p className="modal__empty">No users match your search.</p>
