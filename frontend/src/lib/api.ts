@@ -1,7 +1,9 @@
 const API_BASE = "http://localhost:8000/api/v1";
 
-// Temporary local-development login. Never use real credentials here: Vite
-// includes frontend code in the browser bundle.
+// TODO: REMOVE THIS ONCE LOGIN PAGE IS DONE!!!!
+//taylor.singh@example.test
+//jamie.chen@example.test
+//alex.morgan@example.test
 const DEV_LOGIN = import.meta.env.DEV
   ? { email: "sam.rivera@example.test", password: "dev-password-123" }
   : undefined;

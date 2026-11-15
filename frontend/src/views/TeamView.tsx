@@ -39,6 +39,13 @@ export type TeamMember = {
   user: User;
 };
 
+type TeamJoinRequest = {
+  userId: number;
+  teamId: number;
+  joinRequestState: "UNHANDLED";
+  user: User;
+};
+
 export type Team = {
   id: number;
   name: string;
@@ -50,6 +57,8 @@ export type Team = {
   leaderId: number;
   members: TeamMember[];
 };
+
+type MembershipState = "APPROVED" | "UNHANDLED" | "REJECTED" | null;
 
 function initials(name: string): string {
   return name
@@ -115,7 +124,11 @@ function TeamLogo({ name, logo }: { name: string; logo: string | null }) {
 export default function TeamView() {
   const { teamId } = useParams<{ teamId: string }>();
   const navigate = useNavigate();
-  const { currentUser } = useOutletContext<{ currentUser: CurrentUser | null }>();
+  const { currentUser, refreshSignal } = useOutletContext<{
+    currentUser: CurrentUser | null;
+    refreshSignal: number;
+  }>();
+  const currentUserId = currentUser?.id;
 
   const [team, setTeam] = useState<Team | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -123,6 +136,13 @@ export default function TeamView() {
   const [usersError, setUsersError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [membershipState, setMembershipState] = useState<MembershipState>(null);
+  const [membershipLoading, setMembershipLoading] = useState(false);
+  const [membershipSubmitting, setMembershipSubmitting] = useState(false);
+  const [membershipError, setMembershipError] = useState<string | null>(null);
+  const [joinRequests, setJoinRequests] = useState<TeamJoinRequest[]>([]);
+  const [joinRequestsLoading, setJoinRequestsLoading] = useState(false);
+  const [joinRequestsError, setJoinRequestsError] = useState<string | null>(null);
 
   // Edit mode for the team name, description, and logo.
   const [isEditing, setIsEditing] = useState(false);
@@ -136,6 +156,10 @@ export default function TeamView() {
 
   // Confirmation dialog for destructive actions.
   const [confirm, setConfirm] = useState<{ message: string; action: () => void } | null>(null);
+
+  const currentTeamId = team?.id;
+  const currentTeamLeaderId = team?.leaderId;
+  const currentTeamCreatorId = team?.creatorId;
 
   useEffect(() => {
     if (!teamId) return;
@@ -176,6 +200,82 @@ export default function TeamView() {
       cancelled = true;
     };
   }, [teamId]); // Refetch the team data whenever the teamId changes
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadMembership() {
+      if (!teamId || currentUserId == null) {
+        setMembershipState(null);
+        setMembershipLoading(false);
+        setMembershipError(null);
+        return;
+      }
+
+      setMembershipLoading(true);
+      setMembershipError(null);
+      try {
+        const res = await apiFetch(`${API_BASE}/team/${teamId}/membership`);
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(apiErrorMessage(body, `Failed to load membership: ${res.status}`));
+        }
+        const { data }: { data: { joinRequestState: MembershipState } } = await res.json();
+        if (!cancelled) setMembershipState(data.joinRequestState);
+      } catch (err) {
+        if (!cancelled) {
+          setMembershipError(err instanceof Error ? err.message : "Network error");
+        }
+      } finally {
+        if (!cancelled) setMembershipLoading(false);
+      }
+    }
+
+    loadMembership();
+    return () => {
+      cancelled = true;
+    };
+  }, [teamId, currentUserId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadJoinRequests() {
+      if (
+        currentTeamId == null ||
+        currentUserId == null ||
+        (currentTeamLeaderId !== currentUserId && currentTeamCreatorId !== currentUserId)
+      ) {
+        setJoinRequests([]);
+        setJoinRequestsLoading(false);
+        setJoinRequestsError(null);
+        return;
+      }
+
+      setJoinRequestsLoading(true);
+      setJoinRequestsError(null);
+      try {
+        const res = await apiFetch(`${API_BASE}/team/${currentTeamId}/join-requests`);
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(apiErrorMessage(body, `Failed to load join requests: ${res.status}`));
+        }
+        const { data }: { data: TeamJoinRequest[] } = await res.json();
+        if (!cancelled) setJoinRequests(data);
+      } catch (err) {
+        if (!cancelled) {
+          setJoinRequestsError(err instanceof Error ? err.message : "Network error");
+        }
+      } finally {
+        if (!cancelled) setJoinRequestsLoading(false);
+      }
+    }
+
+    loadJoinRequests();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentTeamId, currentTeamLeaderId, currentTeamCreatorId, currentUserId, refreshSignal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -286,6 +386,59 @@ export default function TeamView() {
       navigate("/tournaments", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Network error");
+    }
+  };
+
+  const onRequestToJoin = async () => {
+    if (!team) return;
+    setMembershipSubmitting(true);
+    setMembershipError(null);
+    try {
+      const res = await apiFetch(`${API_BASE}/team/request-join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teamId: team.id }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(apiErrorMessage(body, `Failed to request to join: ${res.status}`));
+      }
+      setMembershipState("UNHANDLED");
+    } catch (err) {
+      setMembershipError(err instanceof Error ? err.message : "Network error");
+    } finally {
+      setMembershipSubmitting(false);
+    }
+  };
+
+  const onUpdateJoinRequest = async (
+    userId: number,
+    joinRequestState: "APPROVED" | "REJECTED",
+  ) => {
+    if (!team) return;
+    setJoinRequestsError(null);
+    try {
+      const res = await apiFetch(`${API_BASE}/team/${team.id}/join-requests/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ joinRequestState }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(apiErrorMessage(body, `Failed to update request: ${res.status}`));
+      }
+
+      const approved = joinRequests.find((request) => request.userId === userId);
+      setJoinRequests((requests) => requests.filter((request) => request.userId !== userId));
+      if (approved && joinRequestState === "APPROVED") {
+        setTeamMembers((members) =>
+          members.some((member) => member.userId === userId)
+            ? members
+            : [...members, { userId, teamId: team.id, user: approved.user }],
+        );
+      }
+    } catch (err) {
+      setJoinRequestsError(err instanceof Error ? err.message : "Network error");
     }
   };
 
@@ -411,9 +564,12 @@ export default function TeamView() {
   const atLimit = teamMembers.length >= team.membersLimit;
   const isLeader = currentUser !== null && team.leaderId === currentUser.id;
   const isCreator = currentUser !== null && team.creatorId === currentUser.id;
+  const canManageJoinRequests = isLeader || isCreator;
   const canEditTeam = isLeader || isCreator;
   const canDeleteTeam = isCreator || (currentUser !== null && currentUser.isAdmin);
-  const isMember = currentUser !== null && teamMembers.some((m) => m.userId === currentUser.id);
+  const isMember = currentUser !== null && (
+    membershipState === "APPROVED" || teamMembers.some((m) => m.userId === currentUser.id)
+  );
 
   const query = memberSearch.trim().toLowerCase();
   const filteredUsers = allUsers.filter(
@@ -465,6 +621,18 @@ export default function TeamView() {
               )}
             </div>
             <div className="actions">
+              {currentUser && !isMember && membershipState === "UNHANDLED" && (
+                <Pill>Requested</Pill>
+              )}
+              {currentUser && !isMember && (membershipState === null || membershipState === "REJECTED") && (
+                <Button
+                  onClick={onRequestToJoin}
+                  disabled={membershipLoading || membershipSubmitting || atLimit}
+                  title={atLimit ? "This team is full" : undefined}
+                >
+                  {membershipSubmitting ? "Requesting…" : "Request to join"}
+                </Button>
+              )}
               {isMember && !isLeader && (
                 <Button icon={LogOut} onClick={confirmLeave}>
                   Leave
@@ -473,6 +641,8 @@ export default function TeamView() {
               {canDeleteTeam && <IconButton icon={Trash2} label="Delete team" onClick={confirmDeleteTeam}/>}
             </div>
           </div>
+
+          {membershipError && <p className="team__edit-error">{membershipError}</p>}
 
           {isEditing ? (
             <div className="team__desc team__desc--edit">
@@ -533,6 +703,48 @@ export default function TeamView() {
           ))}
         </ul>
       </section>
+
+      {canManageJoinRequests && (
+        <section className="team__members">
+          <div className="row-between">
+            <h2>Join requests</h2>
+            {joinRequests.length > 0 && <Pill>{joinRequests.length} pending</Pill>}
+          </div>
+          {joinRequestsLoading ? (
+            <p className="modal__empty">Loading requests…</p>
+          ) : joinRequestsError ? (
+            <p className="team__edit-error">{joinRequestsError}</p>
+          ) : joinRequests.length === 0 ? (
+            <p className="modal__empty">No pending join requests.</p>
+          ) : (
+            <ul className="list">
+              {joinRequests.map((request) => (
+                <li key={request.userId} className="member">
+                  <div className="member__name">
+                    <LinkButton onClick={() => onUserClick(request.userId)}>
+                      {fullName(request.user)}
+                    </LinkButton>
+                  </div>
+                  <Button
+                    size="sm"
+                    disabled={atLimit}
+                    title={atLimit ? "This team is full" : undefined}
+                    onClick={() => onUpdateJoinRequest(request.userId, "APPROVED")}
+                  >
+                    Approve
+                  </Button>
+                  <IconButton
+                    icon={Trash2}
+                    label={`Reject request from ${fullName(request.user)}`}
+                    size="sm"
+                    onClick={() => onUpdateJoinRequest(request.userId, "REJECTED")}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {isMemberModalOpen &&
         createPortal(

@@ -1,6 +1,7 @@
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
 import { ConflictError, NotFoundError, ServerError } from "../errors/errors.js";
 import * as UserRepository from "../repositories/user.repository.js";
+import * as InboxService from "./inbox.service.js";
 import type { UserUpdateInput } from "../validators/user.validator.js";
 
 // TODO: Replace this snapshot with a database query when dynamic user listing is in scope.
@@ -55,11 +56,16 @@ async function handleUpdateUser(id: number, input: UserUpdateInput) {
 }
 
 async function handlePromoteUserToAdmin(id: number) {
-    if (!await UserRepository.getById(id)) {
+    const user = await UserRepository.getById(id);
+    if (!user) {
         throw new NotFoundError("user not found");
     }
 
-    return UserRepository.promoteToAdmin(id);
+    const updated = await UserRepository.promoteToAdmin(id);
+    if (!user.isAdmin) {
+        await InboxService.notifyPromotedToAdmin(id);
+    }
+    return updated;
 }
 
 async function handleDeleteUser(id: number) {

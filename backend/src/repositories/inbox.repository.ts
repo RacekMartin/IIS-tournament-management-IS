@@ -1,4 +1,18 @@
 import { db } from "../../prisma/db.js";
+import type { MessageType } from "../generated/prisma/enums.js";
+
+async function createMessage(receiverId: number, type: MessageType, content: string) {
+    return db.inboxMessage.create({
+        data: { receiverId, type, content },
+    });
+}
+
+async function createMessages(
+    messages: Array<{ receiverId: number; type: MessageType; content: string }>,
+) {
+    if (messages.length === 0) return;
+    return db.inboxMessage.createMany({ data: messages });
+}
 
 async function listByReceiver(userId: number) {
     return db.inboxMessage.findMany({
@@ -33,6 +47,8 @@ async function getLatestMessageId(userId: number) {
 }
 
 export {
+    createMessage,
+    createMessages,
     listByReceiver,
     markSeen,
     countUnseen,

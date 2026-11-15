@@ -44,7 +44,6 @@ async function getUserStats(req: Request<{ userId: string }>, res: Response, nex
     }
 }
 
-// TODO(auth): when authentication is enabled, only the user themselves or an admin may reach this.
 async function updateUser(req: Request<{ userId: string }>, res: Response, next: NextFunction) {
     const paramsValidationResult = userIdParamsSchema.safeParse(req.params);
     if (!paramsValidationResult.success) {
