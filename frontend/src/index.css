@@ -4,6 +4,67 @@
   box-sizing: border-box;
 }
 
+html {
+  min-width: 320px;
+  background: #100b16;
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 78% 0%, rgba(255, 76, 153, .13), transparent 34rem),
+    radial-gradient(ellipse at 42% 100%, rgba(70, 210, 232, .08), transparent 36rem),
+    #100b16;
+  color: #fff4f8;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  color: #100b16;
+  background: #ff69a9;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #100b16;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #50304a;
+  border: 2px solid #100b16;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8497b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

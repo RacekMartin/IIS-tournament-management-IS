@@ -37,8 +37,8 @@
 .team__logo-spinner {
   width: 36px;
   height: 36px;
-  border: 4px solid rgba(10, 74, 51, .25);
-  border-top-color: var(--secondary);
+  border: 4px solid rgba(255, 244, 248, .18);
+  border-top-color: var(--accent-cool);
   border-radius: 50%;
   animation: team-logo-spin .8s linear infinite;
 }
@@ -77,12 +77,12 @@
   padding: 12px;
   text-align: center;
   color: var(--text);
-  background: rgba(10, 74, 51, .65);
+  background: rgba(20, 10, 27, .76);
   cursor: pointer;
   font: 600 13px var(--font-ui);
   transition: background .15s;
 }
-.team__logo-overlay:hover { background: rgba(10, 74, 51, .85); }
+.team__logo-overlay:hover { background: rgba(20, 10, 27, .9); }
 .team__logo-overlay svg { width: 20px; height: 20px; }
 .team__logo-overlay-name {
   overflow: hidden;
@@ -237,19 +237,21 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(4, 30, 20, .6);
+  background: rgba(7, 4, 12, .76);
+  backdrop-filter: blur(8px);
 }
 .modal {
   width: min(440px, 100%);
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  background: var(--primary);
-  border: 1px solid var(--accent);
+  background: linear-gradient(145deg, #2b1930, #1a1121);
+  border: 1px solid rgba(255, 104, 168, .42);
   border-radius: 18px;
   padding: 20px;
   color: var(--text);
   font: 500 16px var(--font-ui);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, .5), var(--glow-pink);
 }
 .modal__head {
   display: flex;
