@@ -20,12 +20,12 @@ export interface AuthResponse {
   accessToken: string;
 }
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export async function getCurrentUser(token: string): Promise<CurrentUser | null> {
   try {
     return await requestData<CurrentUser>(
       "auth/me",
       {},
-      undefined,
+      token,
       (status) => `Could not load the current user (${status}).`,
     );
   } catch (error) {
@@ -39,6 +39,7 @@ export function register(registerInput: RegisterInput): Promise<AuthResponse> {
   return requestData<AuthResponse>("auth/register", {
     method: "POST",
     headers: { 'Content-Type': 'application/json' },
+    credentials: "include",
     body: JSON.stringify(registerInput),
   });
 }
@@ -47,6 +48,15 @@ export function login(loginInput: LoginInput): Promise<AuthResponse> {
   return requestData<AuthResponse>("auth/login", {
     method: "POST",
     headers: { 'Content-Type': 'application/json' },
+    credentials: "include",
     body: JSON.stringify(loginInput),
+  });
+}
+
+export function refreshAccess(): Promise<AuthResponse> {
+  return requestData<AuthResponse>("auth/refresh", {
+    method: "POST",
+    headers: { 'Content-Type': 'application/json' },
+    credentials: "include"
   });
 }
