@@ -3,12 +3,13 @@ import { apiFetch } from "../lib/api.js";
 
 export async function readInboxEvents(
   signal: AbortSignal,
+  accessToken: string,
   onEvent: (event: string, data: string) => void,
 ): Promise<"unauthorized" | void> {
   const response = await apiFetch(apiUrl("events"), {
     headers: { Accept: "text/event-stream" },
     signal,
-  });
+  }, accessToken);
 
   // Avoid retrying an expired or missing token in a tight reconnect loop.
   if (response.status === 401 || response.status === 403) return "unauthorized";

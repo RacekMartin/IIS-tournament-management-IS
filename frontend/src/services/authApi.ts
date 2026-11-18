@@ -2,11 +2,30 @@ import type { CurrentUser } from "../models/user.js";
 import { ApiError } from "../errors/ApiError.js";
 import { requestData } from "./apiClient.js";
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export interface RegisterInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  passwordConfirm: string;
+};
+
+export interface LoginInput {
+  email: string;
+  password: string;
+};
+
+export interface AuthResponse {
+  user: CurrentUser;
+  accessToken: string;
+}
+
+export async function getCurrentUser(token: string): Promise<CurrentUser | null> {
   try {
     return await requestData<CurrentUser>(
       "auth/me",
       {},
+      token,
       (status) => `Could not load the current user (${status}).`,
     );
   } catch (error) {
@@ -14,4 +33,30 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     if (error instanceof ApiError && error.statusCode === 401) return null;
     throw error;
   }
+}
+
+export function register(registerInput: RegisterInput): Promise<AuthResponse> {
+  return requestData<AuthResponse>("auth/register", {
+    method: "POST",
+    headers: { 'Content-Type': 'application/json' },
+    credentials: "include",
+    body: JSON.stringify(registerInput),
+  });
+}
+
+export function login(loginInput: LoginInput): Promise<AuthResponse> {
+  return requestData<AuthResponse>("auth/login", {
+    method: "POST",
+    headers: { 'Content-Type': 'application/json' },
+    credentials: "include",
+    body: JSON.stringify(loginInput),
+  });
+}
+
+export function refreshAccess(): Promise<AuthResponse> {
+  return requestData<AuthResponse>("auth/refresh", {
+    method: "POST",
+    headers: { 'Content-Type': 'application/json' },
+    credentials: "include"
+  });
 }
