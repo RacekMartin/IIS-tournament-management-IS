@@ -1,6 +1,6 @@
 import PageHeader from "../layout/PageHeader";
 
-export default function TournamentsView() {
+export default function TournamentsPage() {
   return (
     <>
       <PageHeader

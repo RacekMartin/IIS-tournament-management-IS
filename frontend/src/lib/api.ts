@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:8000/api/v1";
+import { apiUrl } from "../config.js";
 
 // TODO: REMOVE THIS ONCE LOGIN PAGE IS DONE!!!!
 //taylor.singh@example.test
@@ -23,7 +23,7 @@ async function getAccessToken(): Promise<string | undefined> {
   if (accessToken) return accessToken;
 
   loginRequest ??= (async () => {
-    const response = await fetch(`${API_BASE}/auth/login`, {
+    const response = await fetch(apiUrl("auth/login"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(DEV_LOGIN),
