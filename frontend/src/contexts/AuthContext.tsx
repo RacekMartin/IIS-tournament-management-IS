@@ -1,0 +1,40 @@
+import { createContext, useContext, useState, type PropsWithChildren } from "react";
+import type { CurrentUser } from "../models/user.js";
+
+type AuthContextValue = {
+  currentUser: CurrentUser | null;
+  accessToken: string | null;
+  setAuth: (user: CurrentUser, accessToken: string) => void;
+  clearAuth: () => void;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: PropsWithChildren) {
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+
+  const setAuth = (user: CurrentUser, token: string) => {
+    setCurrentUser(user);
+    setAccessToken(token);
+  };
+
+  const clearAuth = () => {
+    setCurrentUser(null);
+    setAccessToken(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ currentUser, accessToken, setAuth, clearAuth }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}

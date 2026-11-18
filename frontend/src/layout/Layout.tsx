@@ -3,12 +3,12 @@ import { Outlet, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import UserMenu from "./UserMenu";
 import { useInboxEventsViewModel } from "../viewmodels/useInboxEventsViewModel.js";
-import { useAuthViewModel } from "../viewmodels/useAuthViewModel.js";
+import { useAuth } from "../contexts/AuthContext.js";
 import "./layout.css";
 
 export default function Layout() {
   const navigate = useNavigate();
-  const { currentUser } = useAuthViewModel();
+  const { currentUser, clearAuth } = useAuth();
 
   // Incremented whenever new inbox messages arrive, so the Inbox view refetches.
   const [refreshSignal, setRefreshSignal] = useState(0);
@@ -17,9 +17,8 @@ export default function Layout() {
     onNewMessage: () => setRefreshSignal((n) => n + 1),
   });
   const signOut = () => {
-    /* clear session, then: */
-    // navigate to login page
-    // navigate("/login");
+    clearAuth();
+    navigate("/login");
   };
 
   return (
