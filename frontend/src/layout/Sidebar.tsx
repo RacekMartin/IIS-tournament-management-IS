@@ -31,6 +31,8 @@ export default function Sidebar({ unreadCount = 0, isAuthenticated = false }: Si
             <li key={to}>
               <NavLink
                 to={to}
+                aria-label={label}
+                title={label}
                 className={({ isActive }) =>
                   "sidebar__link" + (isActive ? " sidebar__link--active" : "")
                 }

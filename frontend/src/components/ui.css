@@ -4,12 +4,12 @@
 
 .btn,
 .icon-btn {
-  border: 1px solid var(--accent);
-  background: transparent;
+  border: 1px solid rgba(255, 104, 168, .58);
+  background: rgba(255, 104, 168, .045);
   color: var(--text);
   cursor: pointer;
   border-radius: 8px;
-  transition: background .15s;
+  transition: background .18s, box-shadow .18s, border-color .18s, transform .18s;
 }
 
 .btn {
@@ -32,7 +32,7 @@
 .icon-btn--sm { width: 30px; height: 30px; }
 
 .btn:hover,
-.icon-btn:hover { background: var(--primary-dark); }
+.icon-btn:hover { background: rgba(255, 104, 168, .14); border-color: var(--accent); box-shadow: 0 0 16px rgba(255, 104, 168, .14); transform: translateY(-1px); }
 
 .btn:disabled,
 .icon-btn:disabled {
@@ -49,7 +49,7 @@
   cursor: pointer;
   text-align: left;
   font: 500 16px var(--font-ui);
-  color: var(--text);
+  color: var(--accent-cool);
 }
 .link:hover {
   text-decoration: underline;
@@ -63,8 +63,9 @@
   text-transform: uppercase;
   padding: 4px 8px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--secondary);
+  background: linear-gradient(110deg, var(--accent), var(--sunset));
+  color: #261223;
+  box-shadow: 0 0 14px rgba(255, 104, 168, .3), 0 0 28px rgba(255, 76, 153, .14);
 }
 
 /* ---------- Confirm modal (confirmation dialog for destructive actions) ---------- */
@@ -75,19 +76,21 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(4, 30, 20, .6);
+  background: rgba(7, 4, 12, .76);
+  backdrop-filter: blur(8px);
 }
 .confirm-modal {
   width: min(400px, 100%);
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: var(--primary);
-  border: 1px solid var(--accent);
+  background: linear-gradient(145deg, #2b1930, #1a1121);
+  border: 1px solid rgba(255, 104, 168, .42);
   border-radius: 18px;
   padding: 20px;
   color: var(--text);
   font: 500 16px var(--font-ui);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, .5), var(--glow-pink);
 }
 .confirm-modal__title {
   font: 600 20px var(--font-head);
