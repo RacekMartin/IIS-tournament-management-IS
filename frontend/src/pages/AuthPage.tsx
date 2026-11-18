@@ -1,13 +1,40 @@
-
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuthViewModel } from "../viewmodels/useAuthViewModel";
 import "./AuthPage.css";
 
 type AuthPageProps = {
   mode: "login" | "register";
 };
 
+
 export default function AuthPage({ mode }: AuthPageProps) {
   const isRegister = mode === "register";
+  const vm = useAuthViewModel();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+
+    if (isRegister) {
+      await vm.handleRegister({
+        firstName: String(form.get("firstname") ?? ""),
+        lastName: String(form.get("lastname") ?? ""),
+        email: String(form.get("email") ?? ""),
+        password: String(form.get("password") ?? ""),
+        passwordConfirm: String(form.get("passwordConfirm") ?? ""),
+      });
+
+      navigate("/tournaments", { replace: true });
+    } else {
+      await vm.handleLogin({
+        email: String(form.get("email") ?? ""),
+        password: String(form.get("password") ?? "")
+      });
+
+      navigate("/tournaments", { replace: true });
+    }
+  }
 
   return (
     <main className="auth-page">
@@ -22,7 +49,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
           </p>
         </header>
 
-        <form className="auth-form" id="auth-form">
+        <form className="auth-form" id="auth-form" onSubmit={handleSubmit} method="post">
           {isRegister && (
             <div className="auth-form__names">
               <div className="auth-form__field">
