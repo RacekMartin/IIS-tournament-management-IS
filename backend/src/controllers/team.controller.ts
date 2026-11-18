@@ -8,6 +8,7 @@ import {
     teamUpdateBodySchema,
     teamMemberBodySchema,
     teamJoinRequestBodySchema,
+    teamJoinRequestDecisionBodySchema,
     teamLeaveBodySchema,
 } from "../validators/team.validator.js";
 
@@ -72,6 +73,77 @@ async function getTeam(req: Request<{ teamId: string }>, res: Response, next: Ne
 
     try {
         const data = await TeamService.handleGetTeam(paramsValidationResult.data.teamId);
+        return res.status(200).send({ data });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function getMyMembership(req: Request<{ teamId: string }>, res: Response, next: NextFunction) {
+    const paramsValidationResult = teamIdParamsSchema.safeParse(req.params);
+    if (!paramsValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(paramsValidationResult.error).properties,
+        });
+    }
+
+    const userId = req.userId;
+    if (!userId) {
+        return next(new AuthenticationError());
+    }
+
+    try {
+        const data = await TeamService.handleGetMembershipState(
+            paramsValidationResult.data.teamId,
+            userId,
+        );
+        return res.status(200).send({ data });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function listJoinRequests(req: Request<{ teamId: string }>, res: Response, next: NextFunction) {
+    const paramsValidationResult = teamIdParamsSchema.safeParse(req.params);
+    if (!paramsValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(paramsValidationResult.error).properties,
+        });
+    }
+
+    try {
+        const data = await TeamService.handleListJoinRequests(paramsValidationResult.data.teamId);
+        return res.status(200).send({ data });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function updateJoinRequestState(
+    req: Request<{ teamId: string; userId: string }>,
+    res: Response,
+    next: NextFunction,
+) {
+    const paramsValidationResult = teamMemberParamsSchema.safeParse(req.params);
+    if (!paramsValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(paramsValidationResult.error).properties,
+        });
+    }
+
+    const bodyValidationResult = teamJoinRequestDecisionBodySchema.safeParse(req.body);
+    if (!bodyValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(bodyValidationResult.error).properties,
+        });
+    }
+
+    try {
+        const data = await TeamService.handleUpdateJoinRequestState(
+            paramsValidationResult.data.teamId,
+            paramsValidationResult.data.userId,
+            bodyValidationResult.data.joinRequestState,
+        );
         return res.status(200).send({ data });
     } catch (error) {
         return next(error);
@@ -219,6 +291,9 @@ export {
     requestJoinTeam,
     leaveTeam,
     getTeam,
+    getMyMembership,
+    listJoinRequests,
+    updateJoinRequestState,
     updateTeam,
     uploadTeamLogo,
     deleteTeam,

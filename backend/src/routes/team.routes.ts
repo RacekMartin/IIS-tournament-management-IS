@@ -29,6 +29,26 @@ teamRouter.delete(
 
 teamRouter.get("/:teamId", TeamController.getTeam);
 
+teamRouter.get(
+    "/:teamId/membership",
+    authenticationMiddleware,
+    TeamController.getMyMembership,
+);
+
+teamRouter.get(
+    "/:teamId/join-requests",
+    authenticationMiddleware,
+    teamLeaderOrCreatorParamsPermissionMiddleware,
+    TeamController.listJoinRequests,
+);
+
+teamRouter.patch(
+    "/:teamId/join-requests/:userId",
+    authenticationMiddleware,
+    teamLeaderOrCreatorParamsPermissionMiddleware,
+    TeamController.updateJoinRequestState,
+);
+
 teamRouter.put(
     "/:teamId",
     authenticationMiddleware,

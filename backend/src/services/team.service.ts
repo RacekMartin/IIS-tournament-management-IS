@@ -10,8 +10,9 @@ import {
 import { RequestState } from "../generated/prisma/enums.js";
 import * as TeamRepository from "../repositories/team.repository.js";
 import * as UserRepository from "../repositories/user.repository.js";
+import * as InboxService from "./inbox.service.js";
 import { TEAM_LOGO_DIR, logoExtension } from "../uploads.js";
-import type { TeamUpdateInput } from "../validators/team.validator.js";
+import type { TeamJoinRequestDecision, TeamUpdateInput } from "../validators/team.validator.js";
 
 const TEAM_LOGO_URL_PREFIX = "/uploads/teams/";
 
@@ -22,6 +23,7 @@ async function handleRequestJoinTeam(teamId: number, userId: number) {
     }
 
     const membership = await TeamRepository.getMembership(userId, teamId);
+    let request;
     if (membership) {
         if (membership.joinRequestState === RequestState.UNHANDLED) {
             throw new ConflictError("team join request is already pending");
@@ -29,14 +31,76 @@ async function handleRequestJoinTeam(teamId: number, userId: number) {
         if (membership.joinRequestState === RequestState.APPROVED) {
             throw new ConflictError("already a member of this team");
         }
-        throw new ConflictError("previous team join request was rejected");
     }
 
     if (team._count.members >= team.membersLimit) {
         throw new ConflictError("team has reached its member limit");
     }
 
-    return TeamRepository.createJoinRequest(userId, teamId);
+    const user = await UserRepository.getById(userId);
+    if (!user || user.isDeleted) {
+        throw new NotFoundError("user not found");
+    }
+
+    if (membership?.joinRequestState === RequestState.REJECTED) {
+        const resubmitted = await TeamRepository.resubmitJoinRequest(userId, teamId);
+        if (resubmitted.count === 0) {
+            throw new ConflictError("team join request has changed; refresh and try again");
+        }
+        request = resubmitted;
+    } else {
+        request = await TeamRepository.createJoinRequest(userId, teamId);
+    }
+    const requesterName = `${user.firstName} ${user.lastName}`.trim();
+    await InboxService.notifyTeamJoinRequest(
+        [team.leaderId, team.creatorId],
+        requesterName,
+        team.name,
+    );
+    return request;
+}
+
+async function handleListJoinRequests(teamId: number) {
+    if (!await TeamRepository.getTeamForMembership(teamId)) {
+        throw new NotFoundError("team not found");
+    }
+    return TeamRepository.listPendingJoinRequests(teamId);
+}
+
+async function handleUpdateJoinRequestState(
+    teamId: number,
+    userId: number,
+    joinRequestState: TeamJoinRequestDecision,
+) {
+    const team = await TeamRepository.getTeamForMembership(teamId);
+    if (!team) {
+        throw new NotFoundError("team not found");
+    }
+
+    if (joinRequestState === RequestState.APPROVED && team._count.members >= team.membersLimit) {
+        throw new ConflictError("team is full");
+    }
+
+    const updated = await TeamRepository.updateJoinRequestState(userId, teamId, joinRequestState);
+    if (updated.count === 0) {
+        throw new NotFoundError("pending team join request not found");
+    }
+
+    if (joinRequestState === RequestState.APPROVED) {
+        await InboxService.notifyAcceptedToTeam(userId, team.name);
+    } else {
+        await InboxService.notifyTeamJoinRequestRejected(userId, team.name);
+    }
+    return { userId, teamId, joinRequestState };
+}
+
+async function handleGetMembershipState(teamId: number, userId: number) {
+    if (!await TeamRepository.getTeamForMembership(teamId)) {
+        throw new NotFoundError("team not found");
+    }
+
+    const membership = await TeamRepository.getMembership(userId, teamId);
+    return { joinRequestState: membership?.joinRequestState ?? null };
 }
 
 async function handleLeaveTeam(teamId: number, userId: number) {
@@ -142,7 +206,8 @@ async function handleDeleteTeam(teamId: number) {
 }
 
 async function handleMakeLeader(teamId: number, userId: number) {
-    if (!await TeamRepository.getTeamForMembership(teamId)) {
+    const team = await TeamRepository.getTeamForMembership(teamId);
+    if (!team) {
         throw new NotFoundError("team not found");
     }
 
@@ -151,7 +216,11 @@ async function handleMakeLeader(teamId: number, userId: number) {
         throw new NotFoundError("membership not found");
     }
 
-    return TeamRepository.updateLeader(teamId, userId);
+    const updated = await TeamRepository.updateLeader(teamId, userId);
+    if (team.leaderId !== userId) {
+        await InboxService.notifyPromotedToTeamLeader(userId, team.name);
+    }
+    return updated;
 }
 
 async function handleAddMember(teamId: number, userId: number) {
@@ -178,7 +247,9 @@ async function handleAddMember(teamId: number, userId: number) {
         throw new ConflictError("user is already a member of the team");
     }
 
-    return TeamRepository.addMembership(teamId, userId);
+    const membership = await TeamRepository.addMembership(teamId, userId);
+    await InboxService.notifyAcceptedToTeam(userId, team.name);
+    return membership;
 }
 
 async function handleRemoveMember(teamId: number, userId: number) {
@@ -191,13 +262,22 @@ async function handleRemoveMember(teamId: number, userId: number) {
         throw new ConflictError("team leader cannot be removed");
     }
 
+    const membership = await TeamRepository.getMembership(userId, teamId);
+
     // Also clears a pending/rejected join request, not just an approved
     // membership, so requesters are not stuck without an approve/reject route.
-    return TeamRepository.removeMembership(userId, teamId);
+    const removed = await TeamRepository.removeMembership(userId, teamId);
+    if (membership?.joinRequestState === RequestState.APPROVED) {
+        await InboxService.notifyRemovedFromTeam(userId, team.name);
+    }
+    return removed;
 }
 
 export {
     handleRequestJoinTeam,
+    handleListJoinRequests,
+    handleUpdateJoinRequestState,
+    handleGetMembershipState,
     handleLeaveTeam,
     handleListTeams,
     handleGetTeam,

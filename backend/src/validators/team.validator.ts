@@ -23,6 +23,14 @@ export const teamJoinRequestBodySchema = z.object({
     teamId: idSchema,
 });
 
+export const teamJoinRequestDecisionBodySchema = z.object({
+    joinRequestState: z.enum(["APPROVED", "REJECTED"]),
+});
+
+export type TeamJoinRequestDecision = z.infer<
+    typeof teamJoinRequestDecisionBodySchema
+>["joinRequestState"];
+
 export const teamLeaveBodySchema = z.object({
     teamId: idSchema,
 });

@@ -24,7 +24,6 @@ enum MessageType {
   // Accounts
   PROMOTED_TO_TEAM_LEADER
   PROMOTED_TO_ADMIN
-  DEMOTED_FROM_ADMIN
 
   // Tournament life cycle
   TOURNAMENT_CREATED
@@ -41,6 +40,10 @@ enum MessageType {
   REMOVED_FROM_TOURNAMENT
   TEAM_ACCEPTED_TO_TOURNAMENT
   TEAM_REJECTED_FROM_TOURNAMENT
+
+  // Team membership requests
+  TEAM_JOIN_REQUEST
+  TEAM_JOIN_REQUEST_REJECTED
 }
 
 enum TournamentState {

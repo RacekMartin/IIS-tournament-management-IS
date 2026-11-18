@@ -1,5 +1,61 @@
 import { NotFoundError } from "../errors/errors.js";
+import { MessageType } from "../generated/prisma/enums.js";
 import * as InboxRepository from "../repositories/inbox.repository.js";
+
+async function notifyAcceptedToTeam(receiverId: number, teamName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.ACCEPTED_TO_TEAM,
+        `You have been added to the ${teamName} team.`,
+    );
+}
+
+async function notifyRemovedFromTeam(receiverId: number, teamName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.REMOVED_FROM_TEAM,
+        `You have been removed from the ${teamName} team.`,
+    );
+}
+
+async function notifyPromotedToTeamLeader(receiverId: number, teamName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.PROMOTED_TO_TEAM_LEADER,
+        `You are now the leader of the ${teamName} team.`,
+    );
+}
+
+async function notifyPromotedToAdmin(receiverId: number) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.PROMOTED_TO_ADMIN,
+        "You have been promoted to an admin.",
+    );
+}
+
+async function notifyTeamJoinRequest(
+    receiverIds: number[],
+    requesterName: string,
+    teamName: string,
+) {
+    const content = `${requesterName} has requested to join the ${teamName} team.`;
+    return InboxRepository.createMessages(
+        [...new Set(receiverIds)].map((receiverId) => ({
+            receiverId,
+            type: MessageType.TEAM_JOIN_REQUEST,
+            content,
+        })),
+    );
+}
+
+async function notifyTeamJoinRequestRejected(receiverId: number, teamName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.TEAM_JOIN_REQUEST_REJECTED,
+        `Your request to join the ${teamName} team was rejected.`,
+    );
+}
 
 async function handleGetInbox(userId: number) {
     const messages = await InboxRepository.listByReceiver(userId);
@@ -35,6 +91,12 @@ async function handleGetLatestMessageId(userId: number) {
 }
 
 export {
+    notifyAcceptedToTeam,
+    notifyRemovedFromTeam,
+    notifyPromotedToTeamLeader,
+    notifyPromotedToAdmin,
+    notifyTeamJoinRequest,
+    notifyTeamJoinRequestRejected,
     handleGetInbox,
     handleMarkSeen,
     handleGetUnreadCount,

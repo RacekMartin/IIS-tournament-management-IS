@@ -2,6 +2,7 @@ import { db } from "../../prisma/db.js";
 import { RequestState } from "../generated/prisma/client.js";
 import { NotFoundError } from "../errors/errors.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import type { TeamJoinRequestDecision } from "../validators/team.validator.js";
 
 type TeamUpdateData = {
     name: string;
@@ -24,8 +25,10 @@ async function getTeamForMembership(teamId: number) {
         where: { id: teamId, isDeleted: false },
         select: {
             id: true,
+            name: true,
             isDeleted: true,
             leaderId: true,
+            creatorId: true,
             membersLimit: true,
             _count: {
                 select: {
@@ -52,6 +55,42 @@ async function createJoinRequest(userId: number, teamId: number) {
             teamId,
             joinRequestState: RequestState.UNHANDLED,
         },
+    });
+}
+
+async function resubmitJoinRequest(userId: number, teamId: number) {
+    return db.teamMember.updateMany({
+        where: {
+            userId,
+            teamId,
+            joinRequestState: RequestState.REJECTED,
+        },
+        data: { joinRequestState: RequestState.UNHANDLED },
+    });
+}
+
+async function listPendingJoinRequests(teamId: number) {
+    return db.teamMember.findMany({
+        where: { teamId, joinRequestState: RequestState.UNHANDLED },
+        orderBy: { userId: "asc" },
+        include: {
+            user: { select: userSelect },
+        },
+    });
+}
+
+async function updateJoinRequestState(
+    userId: number,
+    teamId: number,
+    joinRequestState: TeamJoinRequestDecision,
+) {
+    return db.teamMember.updateMany({
+        where: {
+            userId,
+            teamId,
+            joinRequestState: RequestState.UNHANDLED,
+        },
+        data: { joinRequestState },
     });
 }
 
@@ -156,6 +195,9 @@ export {
     getTeamForMembership,
     getMembership,
     createJoinRequest,
+    resubmitJoinRequest,
+    listPendingJoinRequests,
+    updateJoinRequestState,
     removeMembership,
     listTeams,
     getTeamById,
