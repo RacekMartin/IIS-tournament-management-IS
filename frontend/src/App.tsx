@@ -6,11 +6,14 @@ import MatchesPage from "./pages/MatchesPage.js";
 import InboxPage from "./pages/InboxPage.js";
 import ProfilePage from "./pages/ProfilePage.js";
 import TeamPage from "./pages/TeamPage.js";
+import AuthPage from "./pages/AuthPage.js";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="login" element={<AuthPage mode="login" />} />
+        <Route path="register" element={<AuthPage mode="register" />} />
         <Route element={<Layout />}>
           <Route index element={<Navigate to="/tournaments" replace />} />
           <Route path="tournaments" element={<TournamentsPage />} />
