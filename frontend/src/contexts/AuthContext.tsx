@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from "react";
 import type { CurrentUser } from "../models/user.js";
-import { getCurrentUser, refreshAccess, type AuthResponse } from "../services/authApi.js";
+import { getCurrentUser, refreshAccess } from "../services/authApi.js";
 
 type AuthContextValue = {
   currentUser: CurrentUser | null;
