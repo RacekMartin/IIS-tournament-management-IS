@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, type PropsWithChildren } from "react";
+import { createContext, useContext, useEffect, useState, type PropsWithChildren } from "react";
 import type { CurrentUser } from "../models/user.js";
+import { getCurrentUser, refreshAccess, type AuthResponse } from "../services/authApi.js";
 
 type AuthContextValue = {
   currentUser: CurrentUser | null;
@@ -23,6 +24,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setCurrentUser(null);
     setAccessToken(null);
   };
+
+  useEffect(() => {
+    const handleRefresh = async () => {
+      const { accessToken } = await refreshAccess();
+      const user = await getCurrentUser(accessToken);
+      setCurrentUser(user);
+      setAccessToken(accessToken);
+    };
+
+    handleRefresh();
+  }, []);
 
   return (
     <AuthContext.Provider value={{ currentUser, accessToken, setAuth, clearAuth }}>
