@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import { Pencil, Save, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import { Button, IconButton, LinkButton, ConfirmModal } from "../components/ui";
 import "./views.css";
 import { apiErrorMessage } from "../lib/errors.js";
+import { apiFetch } from "../lib/api.js";
+import type { CurrentUser } from "../lib/auth.js";
 
 const API_BASE = "http://localhost:8000/api/v1";
 
@@ -24,6 +26,7 @@ type User = {
 
 export default function ProfileView() {
   const { userId } = useParams<{ userId: string }>();
+  const { currentUser } = useOutletContext<{ currentUser: CurrentUser | null }>();
 
   const [user, setUser] = useState<User | null>(null);
   const [stats, setStats] = useState<UserStat[]>([]);
@@ -54,7 +57,7 @@ export default function ProfileView() {
         setError(null);
 
         // 1) Fetch the user info
-        const res = await fetch(`${API_BASE}/users/${userId}`);
+        const res = await apiFetch(`${API_BASE}/users/${userId}`);
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 
         // Responses are wrapped in `{ data }` by the backend.
@@ -64,7 +67,7 @@ export default function ProfileView() {
         setUser(data);
 
         // 2) Fetch the user's tournament stats
-        const statsRes = await fetch(`${API_BASE}/users/${userId}/stats`);
+        const statsRes = await apiFetch(`${API_BASE}/users/${userId}/stats`);
         if (statsRes.ok) {
           const { data: statsData }: { data: UserStat[] } = await statsRes.json();
           if (!cancelled) setStats(statsData);
@@ -93,7 +96,7 @@ export default function ProfileView() {
     if (!user) return;
 
     try {
-      const res = await fetch(`${API_BASE}/users/${user.id}`, {
+      const res = await apiFetch(`${API_BASE}/users/${user.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(draft),
@@ -119,7 +122,7 @@ export default function ProfileView() {
     if (!user) return;
  
     try {
-      const res = await fetch(`${API_BASE}/users/${user.id}/make-admin`, {
+      const res = await apiFetch(`${API_BASE}/users/${user.id}/make-admin`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" }
       });
@@ -139,7 +142,7 @@ export default function ProfileView() {
     if (!user) return;
     
     try {
-      const res = await fetch(`${API_BASE}/users/${user.id}`, {
+      const res = await apiFetch(`${API_BASE}/users/${user.id}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" }
       });
@@ -166,6 +169,9 @@ export default function ProfileView() {
   if (error) return <p className="view__empty profile">{error}</p>;
   if (!user) return <p className="view__empty profile">User not found.</p>;
 
+  const canEditProfile = currentUser !== null && (currentUser.id === user.id || currentUser.isAdmin);
+  const canDeleteProfile = canEditProfile;
+
   return (
     <div className="view__body profile">
       <div className="user__top">
@@ -182,7 +188,7 @@ export default function ProfileView() {
                   {user.firstName} {user.lastName}
                   {user.isDeleted ? " - Deleted" : ""}
                 </h1>
-                {!user.isDeleted && (
+                {canEditProfile && !user.isDeleted && (
                   <IconButton icon={Pencil} label="Edit user" size="sm" onClick={startEdit} />
                 )}
               </>
@@ -222,9 +228,9 @@ export default function ProfileView() {
         </div>
 
         <div className="actions">
-          {!user.isAdmin && !user.isDeleted && <Button icon={ShieldCheck} onClick={confirmMakeAdmin}>Make admin</Button>}
+          {currentUser?.isAdmin && !user.isAdmin && !user.isDeleted && <Button icon={ShieldCheck} onClick={confirmMakeAdmin}>Make admin</Button>}
           {
-            !user.isDeleted &&  
+            canDeleteProfile && !user.isDeleted &&
             <IconButton icon={Trash2} onClick={confirmDeleteUser} label="Delete user" />
 
           }

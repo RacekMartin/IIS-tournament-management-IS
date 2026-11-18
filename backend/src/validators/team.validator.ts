@@ -21,12 +21,10 @@ export const teamMemberBodySchema = z.object({
 
 export const teamJoinRequestBodySchema = z.object({
     teamId: idSchema,
-    userId: idSchema.optional(),
 });
 
 export const teamLeaveBodySchema = z.object({
     teamId: idSchema,
-    userId: idSchema.optional(),
 });
 
 export type TeamUpdateInput = z.infer<typeof teamUpdateBodySchema>;

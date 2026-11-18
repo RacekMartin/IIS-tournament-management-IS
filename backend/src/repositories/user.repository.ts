@@ -54,6 +54,20 @@ async function getById(id: number) {
     return user;
 }
 
+async function getCurrentUserById(id: number) {
+    return db.user.findUnique({
+        where: { id },
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            isAdmin: true,
+            isDeleted: true,
+        },
+    });
+}
+
 async function getProfileById(id: number) {
     return db.user.findUnique({
         where: { id },
@@ -106,6 +120,7 @@ async function softDelete(id: number) {
 export {
     getByEmail,
     getById,
+    getCurrentUserById,
     create,
     getProfileById,
     getParticipationsByUserId,

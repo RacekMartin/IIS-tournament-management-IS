@@ -1,27 +1,23 @@
 import type { Response, Request, NextFunction } from "express";
 import z from "zod";
 import * as InboxService from "../services/inbox.service.js";
-import { inboxParamsSchema, messageSeenParamsSchema } from "../validators/inbox.validator.js";
+import { AuthenticationError } from "../errors/errors.js";
+import { messageSeenParamsSchema } from "../validators/inbox.validator.js";
 
-async function getInbox(req: Request<{ userId: string }>, res: Response, next: NextFunction) {
-    const validationResult = inboxParamsSchema.safeParse(req.params);
-
-    if (!validationResult.success) {
-        return res.status(400).json({
-            errors: z.treeifyError(validationResult.error).properties,
-        });
+async function getInbox(req: Request, res: Response, next: NextFunction) {
+    if (!req.userId) {
+        return next(new AuthenticationError());
     }
 
-    // TODO(auth): read the user id from req.userId instead of the path/body once authentication is enabled.
     try {
-        const data = await InboxService.handleGetInbox(validationResult.data.userId);
+        const data = await InboxService.handleGetInbox(req.userId);
         return res.status(200).send({ data });
     } catch (error) {
         return next(error);
     }
 }
 
-async function markSeen(req: Request<{ messageId: string; userId: string }>, res: Response, next: NextFunction) {
+async function markSeen(req: Request<{ messageId: string }>, res: Response, next: NextFunction) {
     const validationResult = messageSeenParamsSchema.safeParse(req.params);
 
     if (!validationResult.success) {
@@ -30,11 +26,14 @@ async function markSeen(req: Request<{ messageId: string; userId: string }>, res
         });
     }
 
-    // TODO(auth): read the user id from req.userId instead of the path/body once authentication is enabled.
+    if (!req.userId) {
+        return next(new AuthenticationError());
+    }
+
     try {
         const data = await InboxService.handleMarkSeen(
             validationResult.data.messageId,
-            validationResult.data.userId,
+            req.userId,
         );
         return res.status(200).send({ data });
     } catch (error) {

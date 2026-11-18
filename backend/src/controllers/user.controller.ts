@@ -3,6 +3,15 @@ import z from "zod";
 import * as UserService from "../services/user.service.js";
 import { userUpdateBodySchema, userIdParamsSchema } from "../validators/user.validator.js";
 
+async function listUsers(_req: Request, res: Response, next: NextFunction) {
+    try {
+        const data = await UserService.handleListUsers();
+        return res.status(200).send({ data });
+    } catch (error) {
+        return next(error);
+    }
+}
+
 async function getUser(req: Request<{ userId: string }>, res: Response, next: NextFunction) {
     const paramsValidationResult = userIdParamsSchema.safeParse(req.params);
     if (!paramsValidationResult.success) {
@@ -78,7 +87,6 @@ async function promoteUserToAdmin(req: Request<{ userId: string }>, res: Respons
     }
 }
 
-// TODO(auth): when authentication is enabled, only the user themselves or an admin may reach this.
 async function deleteUser(req: Request<{ userId: string }>, res: Response, next: NextFunction) {
     const paramsValidationResult = userIdParamsSchema.safeParse(req.params);
     if (!paramsValidationResult.success) {
@@ -96,6 +104,7 @@ async function deleteUser(req: Request<{ userId: string }>, res: Response, next:
 }
 
 export {
+    listUsers,
     getUser,
     getUserStats,
     updateUser,

@@ -60,6 +60,12 @@ button { font: inherit; color: inherit; }
   height: var(--topbar-h); padding: 0 28px;
   display: flex; align-items: center; justify-content: flex-end;
 }
+.topbar__login {
+  padding: 9px 18px; border: 1px solid var(--accent); border-radius: 999px;
+  background: var(--primary); color: var(--text); cursor: pointer;
+  font: 600 15px var(--font-ui);
+}
+.topbar__login:hover { background: var(--primary-dark); }
 
 /* ---------- User menu ---------- */
 .usermenu { position: relative; }

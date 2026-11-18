@@ -1,21 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { apiFetch, hasDevAutoLogin } from "../lib/api.js";
 
 const API_BASE = "http://localhost:8000/api/v1";
 
 type InboxEvent = { unreadCount: number };
+type Options = { onNewMessage?: (unreadCount: number) => void };
 
-// TODO: Change once auth is implemented
-type Options = {
-  userId?: number;
-  onNewMessage?: (unreadCount: number) => void;
-};
-
-// Subscribes to the backend's Server-Sent Events stream and returns the number
-// of unread inbox messages
-export function useInboxEvents({ userId, onNewMessage }: Options = {}) {
+// Uses fetch rather than EventSource so the request can include the Bearer
+// token added by apiFetch. The server identifies the user from that token.
+export function useInboxEvents({ onNewMessage }: Options = {}) {
   const [unreadCount, setUnreadCount] = useState(0);
-
-  // Keep the latest callback without restarting the stream on every render.
   const onNewMessageRef = useRef(onNewMessage);
 
   useEffect(() => {
@@ -23,40 +17,118 @@ export function useInboxEvents({ userId, onNewMessage }: Options = {}) {
   });
 
   useEffect(() => {
-    if (userId == null) return;
+    // This temporary auth setup only has a token in local development.
+    if (!hasDevAutoLogin) return;
 
-    // Cookie-based auth is expected in the future. `EventSource` sends cookies
-    // automatically on same-origin requests (and cross-origin with
-    // `new EventSource(url, { withCredentials: true })`), so no extra wiring is
-    // needed here once the `userId` query param is removed.
-    const source = new EventSource(`${API_BASE}/events?userId=${userId}`);
+    const controller = new AbortController();
+    const { signal } = controller;
 
-    source.addEventListener("sync", (e) => {
-      const count = parseUnread(e);
-      if (count !== null) setUnreadCount(count);
-    });
+    async function connect() {
+      while (!signal.aborted) {
+        try {
+          const response = await apiFetch(`${API_BASE}/events`, {
+            headers: { Accept: "text/event-stream" },
+            signal,
+          });
 
-    source.addEventListener("new-message", (e) => {
-      const count = parseUnread(e);
-      if (count !== null) {
-        setUnreadCount(count);
-        onNewMessageRef.current?.(count);
+          // Don't retry an expired/missing token in a tight reconnect loop.
+          if (response.status === 401 || response.status === 403) return;
+          if (!response.ok) throw new Error(`Event stream failed: ${response.status}`);
+          if (!response.body) throw new Error("Event stream response has no body");
+
+          await readEventStream(response.body, signal, (event, data) => {
+            if (event !== "sync" && event !== "new-message") return;
+            const count = parseUnread(data);
+            if (count === null) return;
+
+            setUnreadCount(count);
+            if (event === "new-message") onNewMessageRef.current?.(count);
+          });
+        } catch (error) {
+          if (signal.aborted) return;
+          console.error("Inbox event stream disconnected", error);
+        }
+
+        if (!signal.aborted) await waitBeforeReconnect(signal);
       }
-    });
+    }
 
-    // "ping" events are ignored; EventSource reconnects automatically on drop.
-
-    return () => source.close();
-  }, [userId]);
+    void connect();
+    return () => controller.abort();
+  }, []);
 
   return { unreadCount, setUnreadCount };
 }
 
-function parseUnread(e: MessageEvent): number | null {
+async function readEventStream(
+  stream: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
+  onEvent: (event: string, data: string) => void,
+): Promise<void> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let eventName = "message";
+  let dataLines: string[] = [];
+
+  const dispatch = () => {
+    if (dataLines.length > 0) onEvent(eventName, dataLines.join("\n"));
+    eventName = "message";
+    dataLines = [];
+  };
+
   try {
-    const data = JSON.parse(e.data) as InboxEvent;
-    return Number.isInteger(data.unreadCount) ? data.unreadCount : null;
+    while (!signal.aborted) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      let newlineIndex = buffer.indexOf("\n");
+      while (newlineIndex !== -1) {
+        let line = buffer.slice(0, newlineIndex);
+        buffer = buffer.slice(newlineIndex + 1);
+        if (line.endsWith("\r")) line = line.slice(0, -1);
+
+        if (line === "") {
+          dispatch();
+        } else if (!line.startsWith(":")) {
+          const colonIndex = line.indexOf(":");
+          const field = colonIndex === -1 ? line : line.slice(0, colonIndex);
+          let value = colonIndex === -1 ? "" : line.slice(colonIndex + 1);
+          if (value.startsWith(" ")) value = value.slice(1);
+
+          if (field === "event") eventName = value;
+          if (field === "data") dataLines.push(value);
+        }
+
+        newlineIndex = buffer.indexOf("\n");
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function parseUnread(data: string): number | null {
+  try {
+    const event = JSON.parse(data) as InboxEvent;
+    return Number.isInteger(event.unreadCount) ? event.unreadCount : null;
   } catch {
     return null;
   }
+}
+
+function waitBeforeReconnect(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+
+    const timeout = setTimeout(finish, 1_000);
+    signal.addEventListener("abort", finish, { once: true });
+  });
 }

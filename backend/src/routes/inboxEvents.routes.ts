@@ -1,11 +1,11 @@
 import { Router } from "express";
 import * as InboxEventsController from "../controllers/inboxEvents.controller.js";
+import { authenticationMiddleware } from "../middleware/authentication.middleware.js";
 
-// Mounted at /api/v1/events. EventSource cannot set custom headers, so there is
-// no authentication middleware here. The query-param user id will be replaced
-// by cookie-based auth once the frontend supports it.
+// The frontend uses authenticated fetch streaming because native EventSource
+// cannot set a Bearer authorization header.
 const inboxEventsRouter = Router();
 
-inboxEventsRouter.get("/", InboxEventsController.streamInbox);
+inboxEventsRouter.get("/", authenticationMiddleware, InboxEventsController.streamInbox);
 
 export default inboxEventsRouter;
