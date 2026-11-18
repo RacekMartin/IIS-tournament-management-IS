@@ -1,6 +1,6 @@
 import PageHeader from "../layout/PageHeader";
 
-export default function UsersView() {
+export default function UsersPage() {
   return (
     <>
       <PageHeader

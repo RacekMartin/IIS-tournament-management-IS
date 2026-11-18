@@ -1,6 +1,6 @@
 import PageHeader from "../layout/PageHeader";
 
-export default function MatchesView() {
+export default function MatchesPage() {
   return (
     <>
       <PageHeader
