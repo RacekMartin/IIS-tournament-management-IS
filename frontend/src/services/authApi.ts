@@ -1,6 +1,6 @@
 import type { CurrentUser } from "../models/user.js";
 import { ApiError } from "../errors/ApiError.js";
-import { requestData } from "./apiClient.js";
+import { makeApiRequest } from "./apiClient.js";
 
 export interface RegisterInput {
   firstName: string;
@@ -22,7 +22,7 @@ export interface AuthResponse {
 
 export async function getCurrentUser(token: string): Promise<CurrentUser | null> {
   try {
-    return await requestData<CurrentUser>(
+    return await makeApiRequest<CurrentUser>(
       "auth/me",
       {},
       token,
@@ -36,7 +36,7 @@ export async function getCurrentUser(token: string): Promise<CurrentUser | null>
 }
 
 export function register(registerInput: RegisterInput): Promise<AuthResponse> {
-  return requestData<AuthResponse>("auth/register", {
+  return makeApiRequest<AuthResponse>("auth/register", {
     method: "POST",
     headers: { 'Content-Type': 'application/json' },
     credentials: "include",
@@ -45,7 +45,7 @@ export function register(registerInput: RegisterInput): Promise<AuthResponse> {
 }
 
 export function login(loginInput: LoginInput): Promise<AuthResponse> {
-  return requestData<AuthResponse>("auth/login", {
+  return makeApiRequest<AuthResponse>("auth/login", {
     method: "POST",
     headers: { 'Content-Type': 'application/json' },
     credentials: "include",
@@ -54,7 +54,7 @@ export function login(loginInput: LoginInput): Promise<AuthResponse> {
 }
 
 export function refreshAccess(): Promise<AuthResponse> {
-  return requestData<AuthResponse>("auth/refresh", {
+  return makeApiRequest<AuthResponse>("auth/refresh", {
     method: "POST",
     headers: { 'Content-Type': 'application/json' },
     credentials: "include"
