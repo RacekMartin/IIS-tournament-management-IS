@@ -61,13 +61,13 @@ enum RequestState {
 }
 
 model User {
-  id           Int     @id @default(autoincrement()) @map("user_id")
-  firstName    String  @map("first_name") @db.VarChar(50)
-  lastName     String  @map("last_name") @db.VarChar(50)
-  email        String  @unique @db.VarChar(255)
-  passwordHash String  @map("password_hash") @db.VarChar(255)
-  isAdmin      Boolean @default(false) @map("is_admin")
-  isDeleted    Boolean @default(false) @map("is_deleted")
+  id              Int     @id @default(autoincrement()) @map("user_id")
+  firstName       String  @map("first_name") @db.VarChar(50)
+  lastName        String  @map("last_name") @db.VarChar(50)
+  email           String  @unique @db.VarChar(255)
+  passwordHash    String  @map("password_hash") @db.VarChar(255)
+  isAdmin         Boolean @default(false) @map("is_admin")
+  isDeleted       Boolean @default(false) @map("is_deleted")
 
   createdTeams Team[]       @relation("TeamCreator")
   ledTeams     Team[]       @relation("TeamLeader")

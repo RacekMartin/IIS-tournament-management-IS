@@ -6,20 +6,26 @@ import { db } from "../prisma/db.js";
 import { UPLOADS_DIR } from "./uploads.js";
 import router from './routes/index.js';
 
-
+// create express app
 const app = express();
 
+// app settings
 app.use(cookieParser());
 app.use(cors());
 app.use(express.json());
+
+// set apps port
 const port = process.env.PORT ? process.env.PORT : 8000;
 
+// load uploaded images
 app.use("/uploads", express.static(UPLOADS_DIR));
 
+// check if server works correctly
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
+// default prefix for all routes
 app.use('/api/v1', router);
 
 // 404 handler
@@ -33,6 +39,7 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
   res.status(500).json({ error: "Internal server error" });
 });
 
+// start the app
 app.listen(port, () => {
     console.log(`Listening on port http://localhost:${port}`);
 });

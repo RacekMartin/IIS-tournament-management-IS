@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as TournamentController from '../controllers/tournament.controller.js';
+
 import { authenticationMiddleware } from "../middleware/authentication.middleware.js";
 import { teamLeaderPermissionMiddleware } from "../middleware/teamAuthorization.middleware.js";
 import {
@@ -10,39 +11,64 @@ import {
 
 const tournamentRouter = Router();
 
+// Show tournament detail + "pavouk"
 tournamentRouter.get(
     '/:tournamentId', 
     TournamentController.getTournament
 );
+
+// To fetch only: CREATED, IN_PROGRESS, ENDED, CANCELLED torunaments
+tournamentRouter.get(
+    '/:tornamentState', 
+    TournamentController.getTournament
+);
+
+// To fetch only:  APPROVED, REJECTED, UNHANDLED torunaments
+tournamentRouter.get(
+    '/:tornamentRequestState', 
+    TournamentController.getTournament
+);
+
+// IDK, maybe single player tournament and user wants to join
 tournamentRouter.post(
     '/:tournamentId/request-join-user',
     authenticationMiddleware,
     TournamentController.requestJoinUser,
 );
+
+// IDK, either user wants to join team or team wants to join tournament
 tournamentRouter.post(
     '/:tournamentId/request-join-team',
     authenticationMiddleware,
     teamLeaderPermissionMiddleware,
     TournamentController.requestJoinTeam
 );
+
+// Fetch tournament participants (teams or users) based on join request state
 tournamentRouter.patch(
     '/:tournamentId/participants/join-request-state',
     authenticationMiddleware,
     organizerOrHigherPermissionMiddleware,
     TournamentController.updateJoinRequestState
 );
-tournamentRouter.patch( // update route for general tournament info
+
+// update route for general tournament info
+tournamentRouter.patch(
     '/:tournamentId',
     authenticationMiddleware,
     organizerOrHigherPermissionMiddleware,
     TournamentController.updateTournament
 );
+
+// Admin approves tournament
 tournamentRouter.patch(
     '/:tournamentId/approval',
     authenticationMiddleware,
     adminOnlyPermissionMiddleware,
     TournamentController.updateTournamentApproval
 );
+
+// Promote user to organizer of tournament
 tournamentRouter.patch(
     '/:tournamentId/organizer',
     authenticationMiddleware,
