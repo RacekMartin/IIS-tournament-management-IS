@@ -8,12 +8,13 @@ type ErrorFallback = string | ((status: number) => string);
 
 const defaultFallback: ErrorFallback = (status) => `Request failed: ${status}`;
 
-export async function requestData<T>(
+export async function makeApiRequest<T>(
   path: string,
   init: RequestInit = {},
+  token?: string,
   fallback: ErrorFallback = defaultFallback,
 ): Promise<T> {
-  const response = await apiFetch(apiUrl(path), init);
+  const response = await apiFetch(apiUrl(path), init, token);
   const body: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {

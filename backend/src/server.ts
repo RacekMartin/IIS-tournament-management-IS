@@ -11,7 +11,10 @@ const app = express();
 
 // app settings
 app.use(cookieParser());
-app.use(cors());
+app.use(cors({
+  origin: "http://localhost:5173", //! NEEDS TO BE UPDATED ONCE WE HAVE ACTUALLY DEPLOYED THE APP
+  credentials: true,
+}));
 app.use(express.json());
 
 // set apps port

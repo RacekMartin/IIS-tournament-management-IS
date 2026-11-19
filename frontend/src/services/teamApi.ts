@@ -1,15 +1,15 @@
 import type { MembershipState, Team, TeamJoinRequest } from "../models/team.js";
 import type { User } from "../models/user.js";
-import { requestData, requestOk } from "./apiClient.js";
+import { makeApiRequest, requestOk } from "./apiClient.js";
 
 const teamPath = (teamId: number | string) => `team/${encodeURIComponent(String(teamId))}`;
 
 export function getTeam(teamId: number | string): Promise<Team> {
-  return requestData(teamPath(teamId));
+  return makeApiRequest(teamPath(teamId));
 }
 
 export function getTeamMembership(teamId: number | string): Promise<{ joinRequestState: MembershipState }> {
-  return requestData(
+  return makeApiRequest(
     `${teamPath(teamId)}/membership`,
     {},
     (status) => `Failed to load membership: ${status}`,
@@ -17,7 +17,7 @@ export function getTeamMembership(teamId: number | string): Promise<{ joinReques
 }
 
 export function getTeamJoinRequests(teamId: number): Promise<TeamJoinRequest[]> {
-  return requestData(
+  return makeApiRequest(
     `${teamPath(teamId)}/join-requests`,
     {},
     (status) => `Failed to load join requests: ${status}`,
@@ -25,13 +25,13 @@ export function getTeamJoinRequests(teamId: number): Promise<TeamJoinRequest[]> 
 }
 
 export function getUsers(): Promise<User[]> {
-  return requestData("users", {}, (status) => `Failed to load users: ${status}`);
+  return makeApiRequest("users", {}, (status) => `Failed to load users: ${status}`);
 }
 
 export function uploadTeamLogo(teamId: number, file: File): Promise<Team> {
   const formData = new FormData();
   formData.append("logo", file);
-  return requestData(
+  return makeApiRequest(
     `${teamPath(teamId)}/logo`,
     { method: "POST", body: formData },
     (status) => `Logo upload failed: ${status}`,
@@ -42,7 +42,7 @@ export function updateTeam(
   teamId: number,
   values: { name: string; description: string | null },
 ): Promise<Team> {
-  return requestData(
+  return makeApiRequest(
     teamPath(teamId),
     {
       method: "PUT",

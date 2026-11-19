@@ -1,27 +1,20 @@
-import { useEffect, useState } from "react";
-import type { CurrentUser } from "../models/user.js";
-import { getCurrentUser } from "../services/authApi.js";
+import { useAuth } from "../contexts/AuthContext.js";
+import { login, type LoginInput, register, type RegisterInput } from "../services/authApi.js";
 
 export function useAuthViewModel() {
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const { currentUser, accessToken, setAuth, clearAuth } = useAuth();
 
-  useEffect(() => {
-    let cancelled = false;
+  const handleRegister = async (registerInput: RegisterInput) => {
+    const data = await register(registerInput);
+    setAuth(data.user, data.accessToken);
+    return data;
+  };
 
-    async function loadCurrentUser() {
-      try {
-        const user = await getCurrentUser();
-        if (!cancelled && user) setCurrentUser(user);
-      } catch (error) {
-        console.error("Could not determine the current user", error);
-      }
-    }
+  const handleLogin = async (loginInput: LoginInput) => {
+    const data = await login(loginInput);
+    setAuth(data.user, data.accessToken);
+    return data;
+  };
 
-    void loadCurrentUser();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { currentUser };
+  return { currentUser, accessToken, handleRegister, handleLogin, signOut: clearAuth };
 }

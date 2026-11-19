@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { hasDevAutoLogin } from "../lib/api.js";
+import { useAuth } from "../contexts/AuthContext.js";
 import { readInboxEvents } from "../services/inboxEventsApi.js";
 
 type InboxEvent = { unreadCount: number };
@@ -10,14 +10,14 @@ type Options = { onNewMessage?: (unreadCount: number) => void };
 export function useInboxEventsViewModel({ onNewMessage }: Options = {}) {
   const [unreadCount, setUnreadCount] = useState(0);
   const onNewMessageRef = useRef(onNewMessage);
+  const { accessToken } = useAuth();
 
   useEffect(() => {
     onNewMessageRef.current = onNewMessage;
   });
 
   useEffect(() => {
-    // This temporary auth setup only has a token in local development.
-    if (!hasDevAutoLogin) return;
+    if (!accessToken) return;
 
     const controller = new AbortController();
     const { signal } = controller;
@@ -25,7 +25,7 @@ export function useInboxEventsViewModel({ onNewMessage }: Options = {}) {
     async function connect() {
       while (!signal.aborted) {
         try {
-          const result = await readInboxEvents(signal, (event, data) => {
+          const result = await readInboxEvents(signal, accessToken, (event, data) => {
             if (event !== "sync" && event !== "new-message") return;
             const count = parseUnread(data);
             if (count === null) return;
@@ -45,7 +45,7 @@ export function useInboxEventsViewModel({ onNewMessage }: Options = {}) {
 
     void connect();
     return () => controller.abort();
-  }, []);
+  }, [accessToken]);
 
   return { unreadCount, setUnreadCount };
 }
