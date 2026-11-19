@@ -8,7 +8,7 @@ type ErrorFallback = string | ((status: number) => string);
 
 const defaultFallback: ErrorFallback = (status) => `Request failed: ${status}`;
 
-export async function requestData<T>(
+export async function makeApiRequest<T>(
   path: string,
   init: RequestInit = {},
   token?: string,
