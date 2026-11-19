@@ -10,21 +10,21 @@ type Options = { onNewMessage?: (unreadCount: number) => void };
 export function useInboxEventsViewModel({ onNewMessage }: Options = {}) {
   const [unreadCount, setUnreadCount] = useState(0);
   const onNewMessageRef = useRef(onNewMessage);
-  const { accessToken } = useAuth();
+  const authContext = useAuth();
+  const accessToken = authContext.accessToken;
 
   useEffect(() => {
     onNewMessageRef.current = onNewMessage;
   });
 
   useEffect(() => {
-    if (!accessToken) return;
-
     const controller = new AbortController();
     const { signal } = controller;
 
     async function connect() {
       while (!signal.aborted) {
         try {
+          if (!accessToken) return;
           const result = await readInboxEvents(signal, accessToken, (event, data) => {
             if (event !== "sync" && event !== "new-message") return;
             const count = parseUnread(data);

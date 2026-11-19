@@ -7,7 +7,7 @@ export async function readInboxEvents(
   onEvent: (event: string, data: string) => void,
 ): Promise<"unauthorized" | void> {
   const response = await apiFetch(apiUrl("events"), {
-    headers: { Accept: "text/event-stream" },
+    headers: { Accept: "text/event-stream"},
     signal,
   }, accessToken);
 
