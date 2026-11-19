@@ -4,9 +4,9 @@ import { authenticationMiddleware } from "../middleware/authentication.middlewar
 
 const matchRouter = Router();
 
-matchRouter.get('/:userId/upcoming',
+matchRouter.get('/:userId',
     authenticationMiddleware,
-    MatchController.listUsersUpcomingMatches
+    MatchController.listUsersMatches
 );
 
 export { matchRouter }

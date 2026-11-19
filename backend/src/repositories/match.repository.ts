@@ -2,7 +2,7 @@ import { db } from "../../prisma/db.js";
 import { RequestState } from "../generated/prisma/client.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
-async function getUpcomingMatchesForUser(userId: number) {
+async function getMatchesForUser(userId: number) {
     const participantForUser = {
         OR: [
             {
@@ -26,69 +26,80 @@ async function getUpcomingMatchesForUser(userId: number) {
         ],
     } satisfies Prisma.ParticipantWhereInput;
 
-    return db.match.findMany({
-        where: {
-            AND: [
-                {
-                    startAt: {
-                        gte: new Date(),
-                    },
-                },
-                {
-                    OR: [
-                        { sideA: { is: participantForUser } },
-                        { sideB: { is: participantForUser } },
-                    ],
-                },
-            ],
-        },
-        orderBy: {
-            startAt: "asc",
-        },
-        select: {
-            round: true,
-            position: true,
-            startAt: true,
-            lengthMinutes: true,
-            tournament: {
-                select: {
-                    id: true,
-                    name: true,
-                    isTeamTournament: true,
-                },
+    const userMatchWhere = {
+        OR: [
+            { sideA: { is: participantForUser } },
+            { sideB: { is: participantForUser } },
+        ],
+    } satisfies Prisma.MatchWhereInput;
+    const select = {
+        round: true,
+        position: true,
+        startAt: true,
+        lengthMinutes: true,
+        sideAPts: true,
+        sideBPts: true,
+        tournament: {
+            select: {
+                id: true,
+                name: true,
+                isTeamTournament: true,
             },
-            sideA: {
-                select: {
-                    team: {
-                        select: {
-                            id: true,
-                            name: true,
-                        },
+        },
+        sideA: {
+            select: {
+                team: {
+                    select: {
+                        id: true,
+                        name: true,
                     },
-                    user: {
-                        select: {
-                            lastName: true,
-                        }
-                    }
                 },
-            },
-            sideB: {
-                select: {
-                    team: {
-                        select: {
-                            id: true,
-                            name: true,
-                        },
+                user: {
+                    select: {
+                        lastName: true,
                     },
-                    user: {
-                        select: {
-                            lastName: true,
-                        }
-                    }
                 },
             },
         },
-    });
+        sideB: {
+            select: {
+                team: {
+                    select: {
+                        id: true,
+                        name: true,
+                    },
+                },
+                user: {
+                    select: {
+                        lastName: true,
+                    },
+                },
+            },
+        },
+    } satisfies Prisma.MatchSelect;
+
+    const now = new Date();
+    const [upcoming, results] = await Promise.all([
+        db.match.findMany({
+            where: {
+                AND: [userMatchWhere, { startAt: { gte: now } }],
+            },
+            orderBy: { startAt: "asc" },
+            select,
+        }),
+        db.match.findMany({
+            where: {
+                AND: [userMatchWhere, { startAt: { lt: now } }],
+            },
+            orderBy: { startAt: "desc" },
+            select,
+        }),
+    ]);
+
+    return {
+        upcoming,
+        results,
+    };
 }
 
-export { getUpcomingMatchesForUser };
+export { getMatchesForUser };

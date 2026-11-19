@@ -62,6 +62,12 @@
 .match-card__side:last-child { text-align: right; }
 .match-card__participant { overflow-wrap: anywhere; font-weight: 600; font-size: 20px;}
 .match-card__versus { color: var(--accent); font: 700 30px var(--font-head); }
+.match-card__score {
+  flex: none;
+  color: var(--accent-cool);
+  font: 700 30px var(--font-head);
+  text-shadow: 0 0 14px rgba(113, 230, 237, .3);
+}
 
 .match-card__details {
   justify-content: flex-start;

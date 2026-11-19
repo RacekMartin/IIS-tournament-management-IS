@@ -6,7 +6,7 @@ import z from "zod";
 
 
 
-async function listUsersUpcomingMatches(req: Request<{ userId: string }>, res: Response, next: NextFunction) {
+async function listUsersMatches(req: Request<{ userId: string }>, res: Response, next: NextFunction) {
     const paramsValidationResult = userIdParamsSchema.safeParse(req.params);
     if (!paramsValidationResult.success) {
         return res.status(400).json({
@@ -23,4 +23,4 @@ async function listUsersUpcomingMatches(req: Request<{ userId: string }>, res: R
 }
 
 
-export { listUsersUpcomingMatches };
+export { listUsersMatches };

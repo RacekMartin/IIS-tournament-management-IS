@@ -1,29 +1,11 @@
 import "./MatchCard.css";
-
-type MatchSide = {
-  team: { id: number; name: string } | null;
-  user: { lastName: string } | null;
-} | null;
-
-export type MatchSummary = {
-  round: number;
-  position: number;
-  startAt: string | null;
-  lengthMinutes: number | null;
-  tournament: {
-    id: number;
-    name: string;
-    isTeamTournament: boolean;
-  };
-  sideA: MatchSide;
-  sideB: MatchSide;
-};
+import type { Match, MatchSide } from "../../models/match.js";
 
 type MatchCardProps = {
-  match: MatchSummary;
+  match: Match;
 };
 
-function MatchupSide({ side, label }: { side: MatchSide; label: string }) {
+function MatchupSide({ side }: { side: MatchSide }) {
   const participant = side?.team
     ? `Team ${side.team.name}`
     : side?.user
@@ -54,9 +36,18 @@ export default function MatchCard({ match }: MatchCardProps) {
       </header>
 
       <div className="match-card__matchup">
-        <MatchupSide side={match.sideA} label="Side A" />
-        <span className="match-card__versus" aria-label="versus">VS</span>
-        <MatchupSide side={match.sideB} label="Side B" />
+        <MatchupSide side={match.sideA} />
+        {match.sideAPts !== null && match.sideBPts !== null ? (
+          <span
+            className="match-card__score"
+            aria-label={`Final score: ${match.sideAPts} to ${match.sideBPts}`}
+          >
+            {match.sideAPts} – {match.sideBPts}
+          </span>
+        ) : (
+          <span className="match-card__versus" aria-label="versus">VS</span>
+        )}
+        <MatchupSide side={match.sideB} />
       </div>
 
       <footer className="match-card__details">
