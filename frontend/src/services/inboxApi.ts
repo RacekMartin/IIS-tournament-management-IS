@@ -1,5 +1,6 @@
 import type { InboxMessage, RawInboxMessage } from "../models/inbox.js";
-import { makeApiRequest } from "./apiClient.js";
+
+type ProtectedApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 const LOWERCASE_TITLE_WORDS = new Set(["to", "from", "of", "for", "and", "the"]);
 
@@ -24,11 +25,14 @@ function toInboxMessage(message: RawInboxMessage): InboxMessage {
   };
 }
 
-export async function getInbox(): Promise<InboxMessage[]> {
-  const messages = await makeApiRequest<RawInboxMessage[]>("messages");
+export async function getInbox(request: ProtectedApiRequest): Promise<InboxMessage[]> {
+  const messages = await request<RawInboxMessage[]>("messages");
   return messages.map(toInboxMessage);
 }
 
-export function markInboxMessageSeen(id: string): Promise<{ unreadCount: number }> {
-  return makeApiRequest(`messages/${encodeURIComponent(id)}/seen`, { method: "PATCH" });
+export function markInboxMessageSeen(
+  id: string,
+  request: ProtectedApiRequest,
+): Promise<{ unreadCount: number }> {
+  return request(`messages/${encodeURIComponent(id)}/seen`, { method: "PATCH" });
 }
