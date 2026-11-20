@@ -9,9 +9,10 @@ export interface TeamCreateData {
     name: string;
     description: string | null;
     membersLimit: number;
-    creatorId: number;
+    creatorId: number; // leaderId = creatorId
     memberIds: number[];
-    autoApproveOn: boolean;
+    // from tournament table
+    autoApproveOn: boolean; 
 }
 
 type TeamUpdateData = {
@@ -31,36 +32,39 @@ const userSelect = {
 } satisfies Prisma.UserSelect;
 
 async function createTeam(data: TeamCreateData) {
-    // participantId is numbered manually per tournament, same as in tournament.repository
-    const latest = await db.participant.aggregate({
-        where: { tournamentId: data.tournamentId },
-        _max: { participantId: true },
-    });
+    // Everything inside is one transaction
+    return db.$transaction(async (tx) => {
+        // participantId value is assigned manually per tournament
+        const latest = await db.participant.aggregate({
+            where: { tournamentId: data.tournamentId },
+            _max: { participantId: true },
+        });
 
-    // creator is the first member, the members he picked follow
-    const memberRows = [data.creatorId, ...data.memberIds].map((userId) => ({
-        userId,
-        joinRequestState: RequestState.APPROVED,
-    }));
+        // creator is the first member, the members he picked follow
+        const memberRows = [data.creatorId, ...data.memberIds].map((userId) => ({
+            userId,
+            joinRequestState: RequestState.APPROVED,
+        }));
 
-    // One nested create = one transaction: either everything is saved or nothing
-    return db.team.create({
-        data: {
-            name: data.name,
-            description: data.description,
-            membersLimit: data.membersLimit,
-            tournamentId: data.tournamentId,
-            creatorId: data.creatorId,
-            leaderId: data.creatorId,
-            members: { create: memberRows },
-            participations: {
-                create: {
-                    tournamentId: data.tournamentId,
-                    participantId: (latest._max.participantId ?? 0) + 1,
-                    joinRequestState: data.autoApproveOn ? RequestState.APPROVED : RequestState.UNHANDLED,
+        // One nested create = one transaction, meaning either everything is saved or nothing
+        return db.team.create({
+            data: {
+                name: data.name,
+                description: data.description,
+                membersLimit: data.membersLimit,
+                tournamentId: data.tournamentId,
+                creatorId: data.creatorId,
+                leaderId: data.creatorId,
+                members: { create: memberRows },
+                participations: {
+                    create: {
+                        tournamentId: data.tournamentId,
+                        participantId: (latest._max.participantId ?? 0) + 1,
+                        joinRequestState: data.autoApproveOn ? RequestState.APPROVED : RequestState.UNHANDLED,
+                    },
                 },
             },
-        },
+        });
     });
 }
 
@@ -73,6 +77,7 @@ async function getTeamForMembership(teamId: number) {
             isDeleted: true,
             leaderId: true,
             creatorId: true,
+            tournamentId: true,
             membersLimit: true,
             _count: {
                 select: {
@@ -235,13 +240,16 @@ async function addMembership(teamId: number, userId: number) {
     });
 }
 
-// Used to check if the user already an approved member of some team in this tournament
+// Checks if the user is already an approved member of some team in this tournament
+// Rejected and deleted teams does not count
 async function getUserTeamInTournament(userId: number, tournamentId: number) {
     return db.teamMember.findFirst({
         where: {
-            userId,
+            userId: userId,
             joinRequestState: RequestState.APPROVED,
-            team: { tournamentId, isDeleted: false },
+            team: { tournamentId: tournamentId,
+                    isDeleted: false,
+                    participations: { some: { joinRequestState: { not: RequestState.REJECTED } } } },
         },
         select: { teamId: true },
     });

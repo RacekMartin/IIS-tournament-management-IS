@@ -54,7 +54,7 @@ async function listActiveUsers(search?: string) {
 
     return db.user.findMany({
         where,
-        select: { id: true, firstName: true, lastName: true, isAdmin: true },
+        select: { id: true, firstName: true, lastName: true, email: true, isAdmin: true },
         orderBy: { lastName: "asc" },
     });
 }

@@ -17,6 +17,14 @@ import type { TeamCreateInput, TeamJoinRequestDecision, TeamUpdateInput } from "
 
 const TEAM_LOGO_URL_PREFIX = "/uploads/teams/";
 
+// Helper - one user can be a member of only one team in a tournament
+async function assertUserIsFreeInTournament(userId: number, userName: string, tournamentId: number) {
+    const otherTeam = await TeamRepository.getUserTeamInTournament(userId, tournamentId);
+    if (otherTeam) {
+        throw new ConflictError(`${userName} is already a member of another team in this tournament`);
+    }
+}
+
 async function handleCreateTeam(creatorId: number, input: TeamCreateInput) {
     const tournament = await TournamentRepository.getTournamentJoinInfo(input.tournamentId);
     if (!tournament) {
@@ -109,6 +117,9 @@ async function handleRequestJoinTeam(teamId: number, userId: number) {
         throw new NotFoundError("user not found");
     }
 
+    // Check if the user is already part of another team
+    await assertUserIsFreeInTournament(userId, `${user.firstName} ${user.lastName}`, team.tournamentId);
+
     if (membership?.joinRequestState === RequestState.REJECTED) {
         const resubmitted = await TeamRepository.resubmitJoinRequest(userId, teamId);
         if (resubmitted.count === 0) {
@@ -146,6 +157,16 @@ async function handleUpdateJoinRequestState(
 
     if (joinRequestState === RequestState.APPROVED && team._count.members >= team.membersLimit) {
         throw new ConflictError("team is full");
+    }
+
+    // Pending request can exist until the member is accepted to another team
+    if (joinRequestState === RequestState.APPROVED) {
+        const user = await UserRepository.getById(userId);
+        if (!user) {
+            throw new NotFoundError("user not found");
+        }
+        // Check if the user is already part of another team
+        await assertUserIsFreeInTournament(userId, `${user.firstName} ${user.lastName}`, team.tournamentId);
     }
 
     const updated = await TeamRepository.updateJoinRequestState(userId, teamId, joinRequestState);
@@ -309,6 +330,9 @@ async function handleAddMember(teamId: number, userId: number) {
     if (team._count.members >= team.membersLimit) {
         throw new ConflictError("team is full");
     }
+
+    // Check if the user is already part of another team
+    await assertUserIsFreeInTournament(userId, `${user.firstName} ${user.lastName}`, team.tournamentId);
 
     if (await TeamRepository.getMembership(userId, teamId)) {
         throw new ConflictError("user is already a member of the team");
