@@ -1,8 +1,9 @@
-import { ArrowLeft, CalendarDays } from "lucide-react";
+import { ArrowLeft, CalendarDays, GitFork, LogIn, Play, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
 import UnapprovedParticipantsList from "../components/tournament/UnapprovedParticipantsList.js";
+import { Button } from "../components/ui.js";
 import { useTournamentDetailViewModel } from "../viewmodels/useTournamentDetailViewModel.js";
 import type {
   TournamentRequestState,
@@ -65,6 +66,21 @@ export default function TournamentDetailPage() {
           <p className="view__empty">Tournament not found.</p>
         ) : (
           <>
+            <div className="tournament-detail__actions" aria-label="Tournament actions">
+              <Button icon={LogIn} className="tournament-detail__join">
+                Join tournament
+              </Button>
+              <Button icon={Play} className="tournament-detail__start">
+                Start tournament
+              </Button>
+              <Button icon={X} className="tournament-detail__cancel">
+                Cancel tournament
+              </Button>
+              <Button icon={GitFork} className="tournament-detail__bracket">
+                Generate bracket
+              </Button>
+            </div>
+
             <section className="tournament-detail__summary" aria-label="Tournament overview">
               <div className="tournament-detail__intro">
                 <h2 className="tournament-detail__section-title">Tournament Description</h2>

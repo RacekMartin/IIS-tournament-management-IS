@@ -32,6 +32,55 @@
   text-underline-offset: 4px;
 }
 
+.tournament-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  background: var(--primary-dark);
+  border: 1px solid rgba(255, 104, 168, .16);
+  border-radius: 12px;
+  box-shadow: 0 0 24px rgba(255, 76, 153, .08);
+}
+
+.tournament-detail__join,
+.tournament-detail__bracket {
+  border-color: rgba(113, 230, 237, .55);
+  background: rgba(113, 230, 237, .08);
+  color: var(--accent-cool);
+}
+
+.tournament-detail__join:hover,
+.tournament-detail__bracket:hover {
+  border-color: var(--accent-cool);
+  background: rgba(113, 230, 237, .16);
+  box-shadow: 0 0 16px rgba(113, 230, 237, .16);
+}
+
+.tournament-detail__start {
+  border-color: rgba(255, 177, 95, .55);
+  background: rgba(255, 177, 95, .08);
+  color: #ffc98d;
+}
+
+.tournament-detail__start:hover {
+  border-color: var(--sunset);
+  background: rgba(255, 177, 95, .16);
+  box-shadow: 0 0 16px rgba(255, 177, 95, .16);
+}
+
+.tournament-detail__cancel {
+  border-color: rgba(255, 104, 168, .55);
+  background: rgba(255, 104, 168, .06);
+  color: #ff9bc2;
+}
+
+.tournament-detail__cancel:hover {
+  border-color: var(--accent);
+  background: rgba(255, 104, 168, .14);
+  box-shadow: 0 0 16px rgba(255, 104, 168, .16);
+}
+
 .tournament-detail__summary,
 .tournament-panel {
   background: var(--primary-dark);

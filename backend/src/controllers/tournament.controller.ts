@@ -65,15 +65,6 @@ async function listPendingTournaments(_req: Request, res: Response, next: NextFu
 
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
-
-    // todo: deleted before submitting the project
-    const requestStartedAt = performance.now();
-    res.once("finish", () => {
-        console.info(
-            `[tournament] GET /${req.params.tournamentId} responded with ${res.statusCode} in ${Math.round(performance.now() - requestStartedAt)}ms`,
-        );
-    });
-
     const validationResult = tournamentIdParamsSchema.safeParse(req.params);
 
     if (!validationResult.success) {
