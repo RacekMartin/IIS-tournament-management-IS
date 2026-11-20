@@ -4,6 +4,16 @@ import { NotFoundError } from "../errors/errors.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { TeamJoinRequestDecision } from "../validators/team.validator.js";
 
+export interface TeamCreateData {
+    tournamentId: number;
+    name: string;
+    description: string | null;
+    membersLimit: number;
+    creatorId: number;
+    memberIds: number[];
+    autoApproveOn: boolean;
+}
+
 type TeamUpdateData = {
     name: string;
     description: string | null;
@@ -19,6 +29,40 @@ const userSelect = {
     isAdmin: true,
     isDeleted: true,
 } satisfies Prisma.UserSelect;
+
+async function createTeam(data: TeamCreateData) {
+    // participantId is numbered manually per tournament, same as in tournament.repository
+    const latest = await db.participant.aggregate({
+        where: { tournamentId: data.tournamentId },
+        _max: { participantId: true },
+    });
+
+    // creator is the first member, the members he picked follow
+    const memberRows = [data.creatorId, ...data.memberIds].map((userId) => ({
+        userId,
+        joinRequestState: RequestState.APPROVED,
+    }));
+
+    // One nested create = one transaction: either everything is saved or nothing
+    return db.team.create({
+        data: {
+            name: data.name,
+            description: data.description,
+            membersLimit: data.membersLimit,
+            tournamentId: data.tournamentId,
+            creatorId: data.creatorId,
+            leaderId: data.creatorId,
+            members: { create: memberRows },
+            participations: {
+                create: {
+                    tournamentId: data.tournamentId,
+                    participantId: (latest._max.participantId ?? 0) + 1,
+                    joinRequestState: data.autoApproveOn ? RequestState.APPROVED : RequestState.UNHANDLED,
+                },
+            },
+        },
+    });
+}
 
 async function getTeamForMembership(teamId: number) {
     return db.team.findUnique({
@@ -191,7 +235,20 @@ async function addMembership(teamId: number, userId: number) {
     });
 }
 
+// Used to check if the user already an approved member of some team in this tournament
+async function getUserTeamInTournament(userId: number, tournamentId: number) {
+    return db.teamMember.findFirst({
+        where: {
+            userId,
+            joinRequestState: RequestState.APPROVED,
+            team: { tournamentId, isDeleted: false },
+        },
+        select: { teamId: true },
+    });
+}
+
 export {
+    createTeam,
     getTeamForMembership,
     getMembership,
     createJoinRequest,
@@ -207,4 +264,5 @@ export {
     softDelete,
     updateLeader,
     addMembership,
+    getUserTeamInTournament
 };

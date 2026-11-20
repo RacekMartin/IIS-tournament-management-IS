@@ -92,45 +92,6 @@ const seed = async () => {
     await db.inboxMessage.createMany({ data: newMessages });
   }
 
-  const teamFixtures = [
-    { name: "Northern Lights", description: "A friendly team from the north.", creatorId: admin.id, leaderId: sam.id },
-    { name: "Copper Foxes", description: "Fast, strategic, and welcoming.", creatorId: sam.id, leaderId: jamie.id },
-    { name: "Blue Comets", description: "A competitive community team.", creatorId: admin.id, leaderId: taylor.id },
-  ];
-  console.info("[seed] Creating teams...");
-  const teams = await Promise.all(
-    teamFixtures.map((fixture) =>
-      db.team.upsert({
-        where: { name: fixture.name },
-        update: {},
-        create: { ...fixture, membersLimit: 5 },
-      }),
-    ),
-  );
-  const [northernLights, copperFoxes, blueComets] = teams;
-
-  if (!northernLights || !copperFoxes || !blueComets) {
-    throw new Error("Failed to create the seed teams");
-  }
-
-  const membershipFixtures = [
-    { userId: sam.id, teamId: northernLights.id, joinRequestState: RequestState.APPROVED },
-    { userId: jamie.id, teamId: northernLights.id, joinRequestState: RequestState.APPROVED },
-    { userId: taylor.id, teamId: northernLights.id, joinRequestState: RequestState.APPROVED },
-    { userId: jamie.id, teamId: copperFoxes.id, joinRequestState: RequestState.APPROVED },
-    { userId: taylor.id, teamId: copperFoxes.id, joinRequestState: RequestState.APPROVED },
-    { userId: casey.id, teamId: copperFoxes.id, joinRequestState: RequestState.UNHANDLED },
-    { userId: taylor.id, teamId: blueComets.id, joinRequestState: RequestState.APPROVED },
-    { userId: casey.id, teamId: blueComets.id, joinRequestState: RequestState.APPROVED },
-    { userId: admin.id, teamId: blueComets.id, joinRequestState: RequestState.APPROVED },
-  ];
-
-  console.info("[seed] Creating team memberships...");
-  await db.teamMember.createMany({
-    data: membershipFixtures,
-    skipDuplicates: true,
-  });
-
   const tournamentStart = (daysFromNow: number) => {
     const start = new Date();
     start.setDate(start.getDate() + daysFromNow);
@@ -186,6 +147,18 @@ const seed = async () => {
       autoApproveOn: false,
       creatorId: jamie.id,
     },
+    {
+      name: "Seed Team Qualifier",
+      description: "Sample team tournament accepting new teams.",
+      startAt: tournamentStart(30),
+      isTeamTournament: true,
+      maxParticipants: 8,
+      teamSize: 3,
+      permissionRequestState: RequestState.APPROVED,
+      state: TournamentState.CREATED,
+      autoApproveOn: false,
+      creatorId: admin.id,
+    },
   ];
   console.info("[seed] Creating tournaments...");
   const tournaments = await Promise.all(
@@ -197,11 +170,54 @@ const seed = async () => {
       }),
     ),
   );
-  const [individualOpen, individualCup, teamOpen, teamCup] = tournaments;
+  const [individualOpen, individualCup, teamOpen, teamCup, teamQualifier] = tournaments;
 
-  if (!individualOpen || !individualCup || !teamOpen || !teamCup) {
+  if (!individualOpen || !individualCup || !teamOpen || !teamCup || !teamQualifier) {
     throw new Error("Failed to create the seed tournaments");
   }
+
+    const teamFixtures = [
+    { name: "Northern Lights", description: "A friendly team from the north.", tournamentId: teamOpen.id, creatorId: sam.id, leaderId: sam.id },
+    { name: "Copper Foxes", description: "Fast, strategic, and welcoming.", tournamentId: teamOpen.id, creatorId: taylor.id, leaderId: taylor.id },
+    { name: "Blue Comets", description: "A competitive community team.", tournamentId: teamOpen.id, creatorId: admin.id, leaderId: admin.id },
+    { name: "Northern Lights", description: "A friendly team from the north.", tournamentId: teamCup.id, creatorId: sam.id, leaderId: sam.id },
+    { name: "Copper Foxes", description: "Fast, strategic, and welcoming.", tournamentId: teamCup.id, creatorId: taylor.id, leaderId: taylor.id },
+    { name: "Blue Comets", description: "A competitive community team.", tournamentId: teamCup.id, creatorId: admin.id, leaderId: admin.id },
+  ];
+  console.info("[seed] Creating teams...");
+  const teams = await Promise.all(
+    teamFixtures.map((fixture) =>
+      db.team.upsert({
+        where: { tournamentId_name: { tournamentId: fixture.tournamentId, name: fixture.name } },
+        update: {},
+        create: { ...fixture, membersLimit: 3 },
+      }),
+    ),
+  );
+  const [openLights, openFoxes, openComets, cupLights, cupFoxes, cupComets] = teams;
+
+  if (!openLights || !openFoxes || !openComets || !cupLights || !cupFoxes || !cupComets) {
+    throw new Error("Failed to create the seed teams");
+  }
+
+  const membershipFixtures = [
+    { userId: sam.id, teamId: openLights.id, joinRequestState: RequestState.APPROVED },
+    { userId: jamie.id, teamId: openLights.id, joinRequestState: RequestState.APPROVED },
+    { userId: taylor.id, teamId: openFoxes.id, joinRequestState: RequestState.APPROVED },
+    { userId: casey.id, teamId: openFoxes.id, joinRequestState: RequestState.APPROVED },
+    { userId: admin.id, teamId: openComets.id, joinRequestState: RequestState.APPROVED },
+    { userId: sam.id, teamId: cupLights.id, joinRequestState: RequestState.APPROVED },
+    { userId: jamie.id, teamId: cupLights.id, joinRequestState: RequestState.APPROVED },
+    { userId: taylor.id, teamId: cupFoxes.id, joinRequestState: RequestState.APPROVED },
+    { userId: casey.id, teamId: cupFoxes.id, joinRequestState: RequestState.APPROVED },
+    { userId: admin.id, teamId: cupComets.id, joinRequestState: RequestState.APPROVED },
+  ];
+
+  console.info("[seed] Creating team memberships...");
+  await db.teamMember.createMany({
+    data: membershipFixtures,
+    skipDuplicates: true,
+  });
 
   const participantFixtures = [
     ...[sam, jamie, taylor, casey].map((user, index) => ({
@@ -218,14 +234,14 @@ const seed = async () => {
       joinRequestState: index < 2 ? RequestState.APPROVED : RequestState.UNHANDLED,
       finalStanding: null,
     })),
-    ...[northernLights, copperFoxes, blueComets].map((team, index) => ({
+    ...[openLights, openFoxes, openComets].map((team, index) => ({
       tournamentId: teamOpen.id,
       participantId: index + 1,
       teamId: team.id,
       joinRequestState: RequestState.APPROVED,
       finalStanding: null,
     })),
-    ...[northernLights, copperFoxes, blueComets].map((team, index) => ({
+    ...[cupLights, cupFoxes, cupComets].map((team, index) => ({
       tournamentId: teamCup.id,
       participantId: index + 1,
       teamId: team.id,

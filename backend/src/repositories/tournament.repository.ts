@@ -303,6 +303,8 @@ async function getTournamentJoinInfo(tournamentId: number) {
             isTeamTournament: true,
             state: true,
             autoApproveOn: true,
+            teamSize: true,
+            permissionRequestState: true,
             _count: {
                 select: {
                     participants: {

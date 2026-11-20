@@ -61,13 +61,13 @@ async function handleCreateTournament(creatorId: number, input: TournamentCreate
             maxParticipants: input.maxParticipants,
             teamSize: input.teamSize ?? null,
             autoApproveOn: input.autoApproveOn ?? false,
-            creatorId,
+            creatorId: creatorId,
         });
     } catch (error) {
         // Chceck if the error being proppageted is caused by inputting already
         // existing tournament name
         if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
-            throw new ConflictError('tournament name is already taken');
+            throw new ConflictError('tournament name has alredy been used in the past');
         }
         else{
             throw error;

@@ -112,20 +112,23 @@ model InboxMessage {
 
 model Team {
   id           Int     @id @default(autoincrement()) @map("team_id")
-  name         String  @unique @map("team_name") @db.VarChar(50)
+  name         String  @map("team_name") @db.VarChar(50)
   description  String? @map("team_description") @db.VarChar(255)
   logo         String? @map("team_logo") @db.VarChar(255)
   membersLimit Int     @map("members_limit")
   isDeleted    Boolean @default(false) @map("is_deleted")
 
-  creatorId Int  @map("creator_id")
-  creator   User @relation("TeamCreator", fields: [creatorId], references: [id])
-  leaderId  Int  @map("team_leader_id")
-  leader    User @relation("TeamLeader", fields: [leaderId], references: [id])
+  creatorId      Int        @map("creator_id")
+  creator        User       @relation("TeamCreator", fields: [creatorId], references: [id])
+  leaderId       Int        @map("team_leader_id")
+  leader         User       @relation("TeamLeader", fields: [leaderId], references: [id])
+  tournamentId   Int        @map("tournament_id")
+  tournament     Tournament @relation(fields: [tournamentId], references: [id])
 
   members        TeamMember[]
   participations Participant[]
 
+  @@unique([tournamentId, name])
   @@map("teams")
 }
 
@@ -160,6 +163,7 @@ model Tournament {
   organizerId Int?  @map("organizer_id")
   organizer   User? @relation(fields: [organizerId], references: [id], name: "organizedTournaments")
 
+  teams        Team[]
   matches      Match[]
   participants Participant[]
 
