@@ -149,7 +149,10 @@ export default function TournamentDetailPage() {
                 </div>
               </header>
 
-              <ApprovedParticipantsList participants={tournament.participants} />
+              <ApprovedParticipantsList
+                participants={tournament.participants}
+                teamSizeLimit={tournament.isTeamTournament ? tournament.teamSize : null}
+              />
 
               {canViewUnapprovedParticipants && (
                 <div className="tournament-participants__section">

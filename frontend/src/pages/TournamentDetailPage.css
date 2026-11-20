@@ -273,7 +273,14 @@
 .tournament-participants__actions {
   display: flex;
   flex: none;
+  align-items: center;
   gap: 7px;
+}
+
+.tournament-participants__member-count {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .tournament-participants__approve,

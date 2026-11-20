@@ -1,11 +1,13 @@
-import { Pill } from "../ui.js";
+import { Pill, Button } from "../ui.js";
 import TeamLogo from "../team/TeamLogo.js";
 import type { TournamentParticipant } from "../../models/tournament.js";
 
 export default function ApprovedParticipantsList({
   participants,
+  teamSizeLimit,
 }: {
   participants: TournamentParticipant[];
+  teamSizeLimit: number | null;
 }) {
   if (participants.length === 0) {
     return <p className="view__empty">No approved participants yet.</p>;
@@ -33,7 +35,7 @@ export default function ApprovedParticipantsList({
               {isTeam ? (
                 <>
                   <span className="tournament-participants__meta">
-                    Team #{participant.teamId} · {participant.currentMemberCount} members
+                    Team #{participant.teamId}
                   </span>
                   <span className="tournament-participants__meta">
                     Leader: {participant.teamLeaderFullName} (#{participant.teamLeaderId})
@@ -45,6 +47,23 @@ export default function ApprovedParticipantsList({
                 </span>
               )}
             </div>
+            {
+              isTeam &&
+              <div className="tournament-participants__actions">
+                <span className="tournament-participants__member-count">
+                  {participant.currentMemberCount}
+                  {teamSizeLimit !== null ? ` / ${teamSizeLimit}` : ""} members
+                </span>
+                <Button
+                  onClick={() => { }}
+                  size="sm"
+                  className="tournament-participants__approve"
+                  disabled={teamSizeLimit === participant.currentMemberCount}
+                >
+                  Join
+                </Button>
+              </div>
+            }
             <Pill>Approved</Pill>
           </li>
         );
