@@ -20,6 +20,10 @@ export interface AuthResponse {
   accessToken: string;
 }
 
+export interface RefreshResponse {
+  accessToken: string;
+}
+
 export async function getCurrentUser(token: string): Promise<CurrentUser | null> {
   try {
     return await makeApiRequest<CurrentUser>(
@@ -53,10 +57,12 @@ export function login(loginInput: LoginInput): Promise<AuthResponse> {
   });
 }
 
-export function refreshAccess(): Promise<AuthResponse> {
-  return makeApiRequest<AuthResponse>("auth/refresh", {
+export function refreshAccess(): Promise<RefreshResponse> {
+  return makeApiRequest<RefreshResponse>("auth/refresh", {
     method: "POST",
     headers: { 'Content-Type': 'application/json' },
     credentials: "include"
   });
 }
+
+// todo: add logout logic
