@@ -57,6 +57,35 @@ async function notifyTeamJoinRequestRejected(receiverId: number, teamName: strin
     );
 }
 
+async function notifyTournamentPendingApproval(adminIds: number[], tournamentName: string) {
+    if (adminIds.length === 0) {
+        return;
+    }
+    return InboxRepository.createMessages(
+        adminIds.map((receiverId) => ({
+            receiverId: receiverId,
+            type: MessageType.TOURNAMENT_PENDING_APPROVAL,
+            content: `Tournament ${tournamentName} is waiting for your approval.`,
+        })),
+    );
+}
+
+async function notifyTournamentApproved(receiverId: number, tournamentName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.TOURNAMENT_APPROVED,
+        `Your tournament ${tournamentName} has been approved.`,
+    );
+}
+
+async function notifyTournamentRejected(receiverId: number, tournamentName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.TOURNAMENT_REJECTED,
+        `Your tournament ${tournamentName} has been rejected.`,
+    );
+}
+
 async function handleGetInbox(userId: number) {
     const messages = await InboxRepository.listByReceiver(userId);
 
@@ -97,6 +126,9 @@ export {
     notifyPromotedToAdmin,
     notifyTeamJoinRequest,
     notifyTeamJoinRequestRejected,
+    notifyTournamentPendingApproval,
+    notifyTournamentApproved,
+    notifyTournamentRejected,
     handleGetInbox,
     handleMarkSeen,
     handleGetUnreadCount,

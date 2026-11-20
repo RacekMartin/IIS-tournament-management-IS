@@ -1,5 +1,15 @@
 import z from "zod";
-import { RequestState } from "../generated/prisma/enums.js";
+import { RequestState, TournamentState } from "../generated/prisma/enums.js";
+
+export const tournamentCreateBodySchema = z.object({
+    name: z.string().trim().min(1).max(50),
+    description: z.string().trim().max(500).nullable().optional(),
+    startAt: z.iso.datetime({ offset: true }).transform(value => new Date(value)),
+    isTeamTournament: z.boolean(),
+    maxParticipants: z.number().int().min(2).max(256),
+    teamSize: z.number().int().positive().nullable().optional(),
+    autoApproveOn: z.boolean().optional(),
+}).strict();
 
 export const tournamentUpdateBodySchema = z.object({
     name: z.string().trim().min(1).max(50),
@@ -14,12 +24,20 @@ export const tournamentUpdateBodySchema = z.object({
     { message: "At least one field must be provided" },
 );
 
+export const tournamentListQuerySchema = z.object({
+    // APPROVED / PENDING tournament status is check in repositories / services
+    search: z.string().trim().max(50).optional(),
+    state: z.enum(TournamentState).optional(),
+});
+
 export const tournamentApprovalBodySchema = z.object({
-    permissionRequestState: z.enum(RequestState),
+    permissionRequestState: z.enum([RequestState.APPROVED, RequestState.REJECTED]),
 }).strict();
 
 export const tournamentOrganizerBodySchema = z.object({
     organizerId: z.number().int().positive().nullable(),
 }).strict();
 
+export type TournamentListQuery = z.infer<typeof tournamentListQuerySchema>;
+export type TournamentCreateInput = z.infer<typeof tournamentCreateBodySchema>;
 export type TournamentUpdateInput = z.infer<typeof tournamentUpdateBodySchema>;

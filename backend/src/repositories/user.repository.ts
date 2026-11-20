@@ -40,6 +40,33 @@ async function create(data: UserCreateData) {
     return user;
 }
 
+async function listActiveUsers(search?: string) {
+    const where: Prisma.UserWhereInput = {
+        isDeleted: false,
+    };
+
+    if (search) {
+        where.OR = [
+            { firstName: { contains: search, mode: "insensitive" } },
+            { lastName: { contains: search, mode: "insensitive" } },
+        ];
+    }
+
+    return db.user.findMany({
+        where,
+        select: { id: true, firstName: true, lastName: true, isAdmin: true },
+        orderBy: { lastName: "asc" },
+    });
+}
+
+async function listAdminIds() {
+    const admins = await db.user.findMany({
+        where: { isAdmin: true, isDeleted: false },
+        select: { id: true },
+    });
+    return admins.map((admin) => admin.id);
+}
+
 async function getByEmail(email: string) {
     const user = await db.user.findFirst({
         where: { email },
@@ -120,6 +147,8 @@ async function softDelete(id: number) {
 export {
     getByEmail,
     getById,
+    listActiveUsers,
+    listAdminIds,
     getCurrentUserById,
     create,
     getProfileById,

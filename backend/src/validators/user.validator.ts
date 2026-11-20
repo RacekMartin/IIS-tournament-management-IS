@@ -11,4 +11,8 @@ export const userUpdateBodySchema = z.object({
     email: z.email().max(255),
 });
 
+export const userListQuerySchema = z.object({
+    search: z.string().trim().max(100).optional(),
+});
+
 export type UserUpdateInput = z.infer<typeof userUpdateBodySchema>;

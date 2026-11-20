@@ -1,12 +1,18 @@
 import type { Request, Response, NextFunction } from "express";
 import z from "zod";
 import * as UserService from "../services/user.service.js";
-import { userUpdateBodySchema, userIdParamsSchema } from "../validators/user.validator.js";
+import { userUpdateBodySchema, userIdParamsSchema, userListQuerySchema  } from "../validators/user.validator.js";
 
-async function listUsers(_req: Request, res: Response, next: NextFunction) {
+async function listUsers(req: Request, res: Response, next: NextFunction) {
+    const queryResult = userListQuerySchema.safeParse(req.query);
+    if (!queryResult.success) {
+        const errors = z.treeifyError(queryResult.error).properties;
+        return res.status(400).json({ errors });
+    }
+
     try {
-        const data = await UserService.handleListUsers();
-        return res.status(200).send({ data });
+        const users = await UserService.handleListActiveUsers(queryResult.data.search);
+        return res.status(200).send({ data: {users} });
     } catch (error) {
         return next(error);
     }

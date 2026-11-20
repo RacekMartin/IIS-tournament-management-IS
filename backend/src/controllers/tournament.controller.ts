@@ -12,10 +12,57 @@ import {
     tournamentApprovalBodySchema,
     tournamentOrganizerBodySchema,
     tournamentUpdateBodySchema,
+    tournamentCreateBodySchema,
+    tournamentListQuerySchema,
 } from "../validators/tournament.validator.js";
 import {
     joinRequestStateUpdateBodySchema
 } from "../validators/participant.validator.js"
+
+async function createTournament(req: Request, res: Response, next: NextFunction) {
+    const bodyResult = tournamentCreateBodySchema.safeParse(req.body);
+    if (!bodyResult.success) {
+        const errors = z.treeifyError(bodyResult.error).properties;
+        return res.status(400).json({ errors });
+    }
+
+    // This should not happen if auth middleware is used properly
+    if (!req.userId) {
+        return next(new AuthenticationError());
+    }
+
+    try {
+        const tournament = await TournamentService.handleCreateTournament(req.userId, bodyResult.data);
+        return res.status(201).send({data: {tournament: tournament}});
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function listApprovedTournaments(req: Request, res: Response, next: NextFunction){
+    const queryResult = tournamentListQuerySchema.safeParse(req.query);
+    if (!queryResult.success) {
+        const errors = z.treeifyError(queryResult.error).properties;
+        return res.status(400).json({ errors });
+    }
+
+    try {
+        const tournaments = await TournamentService.handleListApprovedTournaments(queryResult.data);
+        return res.status(200).send({data: {tournaments: tournaments}})
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function listPendingTournaments(_req: Request, res: Response, next: NextFunction){
+    try {
+        const tournaments = await TournamentService.handleListPendingTournaments();
+        return res.status(200).send({data: {tournaments: tournaments}});
+    } catch (error) {
+        return next(error);
+    }
+}
+
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
 
@@ -215,6 +262,9 @@ async function updateJoinRequestState(req: Request<{ tournamentId: string }>, re
 }
 
 export {
+    createTournament,
+    listApprovedTournaments,
+    listPendingTournaments,
     getTournament,
     requestJoinUser,
     requestJoinTeam,

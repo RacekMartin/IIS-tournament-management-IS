@@ -1,10 +1,84 @@
 import { ConflictError, NotFoundError, ServerError, ValidationError } from '../errors/errors.js';
+import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
+
 import { RequestState, TournamentState } from '../generated/prisma/enums.js';
+import type {
+    TournamentCreateInput,
+    TournamentListQuery,
+    TournamentUpdateInput,
+} from '../validators/tournament.validator.js';
+
 import * as TournamentRepository from '../repositories/tournament.repository.js';
 import * as ParticipantRepository from '../repositories/participant.repository.js';
-import type { TournamentUpdateInput } from '../validators/tournament.validator.js';
+import * as UserRepository from '../repositories/user.repository.js';
+import * as InboxService from './inbox.service.js';
 
 const MINIMUM_TEAM_SIZE = 2;
+
+async function handleListApprovedTournaments(query: TournamentListQuery) {
+    return TournamentRepository.list({
+        permissionRequestState: RequestState.APPROVED,
+        search: query.search,
+        state: query.state,
+    });
+}
+
+async function handleListPendingTournaments() {
+    return TournamentRepository.list({
+        permissionRequestState: RequestState.UNHANDLED,
+    });
+}
+
+async function handleCreateTournament(creatorId: number, input: TournamentCreateInput) {
+    // Chcek if the tournament is team or single player and assert
+    // whether the team size is valid 
+    if(input.isTeamTournament){
+        if (input.teamSize === null || input.teamSize === undefined) {
+            throw new ValidationError('team tournaments need to have team size specified');
+        }
+        if(input.teamSize < MINIMUM_TEAM_SIZE){
+            throw new ValidationError(`team size has to be at least ${MINIMUM_TEAM_SIZE}`);
+        }
+    }
+    else{
+        if(input.teamSize !== null && input.teamSize !== undefined){
+            throw new ValidationError('individual tournaments cannot have a team size specified');
+        }
+    }
+
+    if (input.startAt.getTime() <= Date.now()) {
+        throw new ValidationError('tournament has to start in the future');
+    }
+
+    // Store the newly created object so its data can be used for sending notiffication
+    let created;
+    try {
+        created = await TournamentRepository.create({
+            name: input.name,
+            description: input.description ? input.description : null,
+            startAt: input.startAt,
+            isTeamTournament: input.isTeamTournament,
+            maxParticipants: input.maxParticipants,
+            teamSize: input.teamSize ?? null,
+            autoApproveOn: input.autoApproveOn ?? false,
+            creatorId,
+        });
+    } catch (error) {
+        // Chceck if the error being proppageted is caused by inputting already
+        // existing tournament name
+        if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
+            throw new ConflictError('tournament name is already taken');
+        }
+        else{
+            throw error;
+        }
+    }
+
+    const adminIds = await UserRepository.listAdminIds();
+    await InboxService.notifyTournamentPendingApproval(adminIds, created.name);
+
+    return created;
+}
 
 async function handleGetTournament(tournamentId: number) {
     try {
@@ -87,7 +161,23 @@ async function handleUpdateTournament(tournamentId: number, dataToUpdate: Tourna
 }
 
 async function handleUpdateTournamentApproval(tournamentId: number, permissionRequestState: RequestState) {
-    return TournamentRepository.updateApproval(tournamentId, permissionRequestState);
+    // Load tournaments data before the update
+    const tournament = await TournamentRepository.getSummaryById(tournamentId);
+    if (!tournament) {
+        throw new NotFoundError('tournament not found');
+    }
+    const updated = await TournamentRepository.updateApproval(tournamentId, permissionRequestState);
+
+    // Prevent sending multiple notiffications when admin accidentaly clicks twice
+    if (tournament.permissionRequestState !== permissionRequestState) {
+        if (permissionRequestState === RequestState.APPROVED) {
+            await InboxService.notifyTournamentApproved(tournament.creatorId, tournament.name);
+        } else {
+            await InboxService.notifyTournamentRejected(tournament.creatorId, tournament.name);
+        }
+    }
+
+    return updated;
 }
 
 async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId: number | null) {
@@ -95,7 +185,7 @@ async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId
 }
 
 async function handleUpdateJoinRequestState(tournamentId: number, participantId: number, joinRequestState: RequestState) {
-    if (!await TournamentRepository.getById(tournamentId)) {
+    if (!await TournamentRepository.getSummaryById(tournamentId)) {
         throw new NotFoundError('tournament not found');
     }
 
@@ -107,6 +197,9 @@ async function handleUpdateJoinRequestState(tournamentId: number, participantId:
 }
 
 export {
+    handleCreateTournament,
+    handleListApprovedTournaments,
+    handleListPendingTournaments,
     handleGetTournament,
     handleRequestJoinUser,
     handleRequestJoinTeam,

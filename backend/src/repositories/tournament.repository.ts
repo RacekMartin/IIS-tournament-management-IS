@@ -1,9 +1,77 @@
 import { db } from "../../prisma/db.js";
-import { NotFoundError, ServerError } from "../errors/errors.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import { RequestState } from "../generated/prisma/client.js";
-import type { TournamentUpdateInput } from "../validators/tournament.validator.js";
+import { RequestState, TournamentState } from "../generated/prisma/client.js";
 
+import type { TournamentUpdateInput } from "../validators/tournament.validator.js";
+import { NotFoundError, ServerError } from "../errors/errors.js";
+
+export interface TournamentCreateData {
+    name: string;
+    description: string | null;
+    startAt: Date;
+    isTeamTournament: boolean;
+    maxParticipants: number;
+    teamSize: number | null;
+    autoApproveOn: boolean;
+    creatorId: number;
+}
+
+async function create(data: TournamentCreateData) {
+    return db.tournament.create({ data });
+}
+
+// On tournamentPage user and admin have different tournaments listed
+// and can filter by different criteria
+export interface TournamentListFilter {
+    permissionRequestState: RequestState;
+    // filtering is not mandatory
+    search?: string | undefined;
+    state?: TournamentState | undefined;
+}
+
+async function list(filter: TournamentListFilter) {
+    // permissionRequestState is mandatory, the service decides which tournaments to show
+    const where: Prisma.TournamentWhereInput = {
+        permissionRequestState: filter.permissionRequestState,
+    };
+
+    if (filter.state) {
+        where.state = filter.state;
+    }
+
+    if (filter.search) {
+        where.name = { contains: filter.search, mode: "insensitive" };
+    }
+
+    return db.tournament.findMany({
+        where,
+        select: {
+            id: true,
+            name: true,
+            startAt: true,
+            state: true,
+            isTeamTournament: true,
+            maxParticipants: true,
+            creator: { select: { id: true, firstName: true, lastName: true } },
+            _count: {
+                select: {
+                    participants: { where: { joinRequestState: RequestState.APPROVED } },
+                },
+            },
+        },
+        orderBy: { startAt: "asc" },
+    });
+}
+
+// After tournament is approved by admin, notification is sent to tournamentCreator.
+// getById would be usable but fetches the whole table content including matches and 
+// participants which are unnecessary for this purpose
+async function getSummaryById(tournamentId: number) {
+    return db.tournament.findUnique({
+        where: { id: tournamentId },
+        select: { id: true, name: true, creatorId: true, permissionRequestState: true },
+    });
+}
 
 async function update(tournamentId: number, data: TournamentUpdateInput) {
 
@@ -37,7 +105,7 @@ async function update(tournamentId: number, data: TournamentUpdateInput) {
 async function updateApproval(tournamentId: number, permissionRequestState: RequestState) {
     return db.tournament.update({
         where: { id: tournamentId },
-        data: { permissionRequestState },
+        data: { permissionRequestState: permissionRequestState },
     });
 }
 
@@ -207,7 +275,7 @@ async function createUserParticipantionRequest(tournamentId: number, userId: num
     });
 }
 
-// Creates a team participant request, initially UNHANDLED unless auto-approval is enabled.
+// Creates a team participant request, initially UNHANDLED unless auto-approval is enabled
 async function createTeamParticipantionRequest(tournamentId: number, teamId: number, autoApproveOn: boolean) {
     const latest = await db.participant.aggregate({ // gets the latest participant record 
         where: { tournamentId },
@@ -224,7 +292,7 @@ async function createTeamParticipantionRequest(tournamentId: number, teamId: num
     });
 }
 
-// Counts only participants whose join requests have been approved.
+// Counts only participants whose join requests have been approved
 async function getTournamentJoinInfo(tournamentId: number) {
     const tournament = await db.tournament.findFirst({
         where: {
@@ -249,10 +317,13 @@ async function getTournamentJoinInfo(tournamentId: number) {
 }
 
 export {
+    create,
     update,
     updateApproval,
     updateOrganizer,
+    list,
     getById,
+    getSummaryById,
     getTournamentJoinInfo,
     createUserParticipantionRequest,
     createTeamParticipantionRequest,
