@@ -1,0 +1,158 @@
+import { ArrowLeft, CalendarDays } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import PageHeader from "../layout/PageHeader.js";
+import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
+import UnapprovedParticipantsList from "../components/tournament/UnapprovedParticipantsList.js";
+import { useTournamentDetailViewModel } from "../viewmodels/useTournamentDetailViewModel.js";
+import type {
+  TournamentRequestState,
+  TournamentState,
+} from "../models/tournament.js";
+import "./TournamentDetailPage.css";
+
+function formatStatus(status: TournamentState | TournamentRequestState): string {
+  if (status === "CREATED") {
+    return "registration opened";
+  }
+
+  return status
+    .toLowerCase()
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+export default function TournamentDetailPage() {
+  const { tournamentId } = useParams<{ tournamentId: string }>();
+  const {
+    tournament,
+    loading,
+    error,
+    canViewUnapprovedParticipants,
+    unapprovedParticipants,
+    unapprovedParticipantsLoading,
+    unapprovedParticipantsError,
+  } = useTournamentDetailViewModel(tournamentId);
+
+  return (
+    <>
+      <PageHeader
+        title={
+          <span className="tournament-detail__title">
+            <span>{tournament?.name ?? "Tournament details"}</span>
+            {tournament && (
+              <span className="pill tournament-detail__status">
+                {formatStatus(tournament.state)}
+              </span>
+            )}
+          </span>
+        }
+        description="Tournament information and participants."
+      />
+
+      <div className="view__body tournament-detail">
+        <Link className="tournament-detail__back" to="/tournaments">
+          <ArrowLeft size={16} aria-hidden="true" />
+          All tournaments
+        </Link>
+
+        {loading ? (
+          <p className="view__empty" role="status">Loading tournament…</p>
+        ) : error ? (
+          <p className="view__empty" role="alert">{error}</p>
+        ) : !tournament ? (
+          <p className="view__empty">Tournament not found.</p>
+        ) : (
+          <>
+            <section className="tournament-detail__summary" aria-label="Tournament overview">
+              <div className="tournament-detail__intro">
+                <h2 className="tournament-detail__section-title">Tournament Description</h2>
+                <p className="tournament-detail__description">
+                  {tournament.description || "No description provided."}
+                </p>
+              </div>
+
+              <div className="tournament-detail__date">
+                <CalendarDays size={30} aria-hidden="true" />
+                <div>
+                  <span className="tournament-detail__label">Starts</span>
+                  <time dateTime={tournament.startAt}>
+                    {new Date(tournament.startAt).toLocaleString()}
+                  </time>
+                </div>
+              </div>
+            </section>
+
+            <section className="tournament-panel" aria-labelledby="tournament-info-title">
+              <header className="tournament-panel__header">
+                <h2 id="tournament-info-title">Tournament information</h2>
+              </header>
+
+              <dl className="tournament-info">
+                <div>
+                  <dt>Format</dt>
+                  <dd>{tournament.isTeamTournament ? "Team tournament" : "Individual tournament"}</dd>
+                </div>
+                <div>
+                  <dt>Tournament status</dt>
+                  <dd>{formatStatus(tournament.state)}</dd>
+                </div>
+                <div>
+                  <dt>Approval status</dt>
+                  <dd>{formatStatus(tournament.permissionRequestState)}</dd>
+                </div>
+                <div>
+                  <dt>Maximum participants</dt>
+                  <dd>{tournament.maxParticipants}</dd>
+                </div>
+                {tournament.isTeamTournament && (
+                  <div>
+                    <dt>Maximum team size</dt>
+                    <dd>{tournament.teamSize ?? "Not set"}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Automatic approval</dt>
+                  <dd>{tournament.autoApproveOn ? "On" : "Off"}</dd>
+                </div>
+                <div>
+                  <dt>Created by</dt>
+                  <dd>
+                    {tournament.creator.firstName} {tournament.creator.lastName}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="tournament-panel" aria-labelledby="participants-title">
+              <header className="tournament-panel__header">
+                <div>
+                  <h2 id="participants-title">Participants</h2>
+                  <p>{tournament.participants.length} approved</p>
+                </div>
+              </header>
+
+              <ApprovedParticipantsList participants={tournament.participants} />
+
+              {canViewUnapprovedParticipants && (
+                <div className="tournament-participants__section">
+                  <h3 className="tournament-participants__section-title">
+                    Unapproved participants
+                    {!unapprovedParticipantsLoading && ` (${unapprovedParticipants.length})`}
+                  </h3>
+                  {unapprovedParticipantsLoading ? (
+                    <p className="view__empty" role="status">Loading unapproved participants…</p>
+                  ) : unapprovedParticipantsError ? (
+                    <p className="view__empty" role="alert">{unapprovedParticipantsError}</p>
+                  ) : (
+                    <UnapprovedParticipantsList participants={unapprovedParticipants} />
+                  )}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

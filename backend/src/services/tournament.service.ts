@@ -94,6 +94,14 @@ async function handleGetTournament(tournamentId: number) {
     }
 }
 
+async function handleListUnapprovedParticipants(tournamentId: number) {
+    const participants = await TournamentRepository.listUnapprovedParticipants(tournamentId);
+    if (!participants) {
+        throw new NotFoundError("tournament not found");
+    }
+    return participants;
+}
+
 async function handleRequestJoinUser(tournamentId: number, userId: number) {
 
     const data = await TournamentRepository.getTournamentJoinInfo(tournamentId);
@@ -201,6 +209,7 @@ export {
     handleListApprovedTournaments,
     handleListPendingTournaments,
     handleGetTournament,
+    handleListUnapprovedParticipants,
     handleRequestJoinUser,
     handleRequestJoinTeam,
     handleUpdateTournament,

@@ -1,0 +1,65 @@
+export type TournamentState = "CREATED" | "IN_PROGRESS" | "ENDED" | "CANCELLED";
+export type TournamentRequestState = "APPROVED" | "REJECTED" | "UNHANDLED";
+
+export type TournamentCreator = {
+  id: number;
+  firstName: string;
+  lastName: string;
+};
+
+export type IndividualTournamentParticipant = {
+  id: number;
+  fullName: string;
+};
+
+export type TeamTournamentParticipant = {
+  teamId: number;
+  name: string;
+  logo: string | null;
+  currentMemberCount: number;
+  teamLeaderId: number;
+  teamLeaderFullName: string;
+};
+
+export type TournamentParticipant =
+  | IndividualTournamentParticipant
+  | TeamTournamentParticipant;
+
+export type TournamentMatch = {
+  tournamentId: number;
+  round: number;
+  position: number;
+  startAt: string | null;
+  lengthMinutes: number | null;
+  sideAPts: number | null;
+  sideBPts: number | null;
+  note: string | null;
+  sideAId: number | null;
+  sideBId: number | null;
+};
+
+type TournamentDetailBase = {
+  id: number;
+  name: string;
+  description: string | null;
+  startAt: string;
+  maxParticipants: number;
+  permissionRequestState: TournamentRequestState;
+  state: TournamentState;
+  autoApproveOn: boolean;
+  creatorId: number;
+  organizerId: number | null;
+  creator: TournamentCreator;
+  matches: TournamentMatch[];
+};
+
+export type TournamentDetail =
+  | (TournamentDetailBase & {
+      isTeamTournament: true;
+      teamSize: number | null;
+      participants: TeamTournamentParticipant[];
+    })
+  | (TournamentDetailBase & {
+      isTeamTournament: false;
+      participants: IndividualTournamentParticipant[];
+    });

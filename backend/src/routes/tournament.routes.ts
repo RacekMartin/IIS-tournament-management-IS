@@ -36,30 +36,37 @@ tournamentRouter.get(
 
 // Show tournament detail + "pavouk"
 tournamentRouter.get(
-    '/:tournamentId', 
+    '/:tournamentId',
     TournamentController.getTournament
+);
+
+tournamentRouter.get(
+    '/:tournamentId/participants/unapproved',
+    authenticationMiddleware,
+    organizerOrHigherPermissionMiddleware,
+    TournamentController.listUnapprovedParticipants,
 );
 
 // To fetch only: CREATED, IN_PROGRESS, ENDED, CANCELLED torunaments
 tournamentRouter.get(
-    '/:tornamentState', 
+    '/:tornamentState',
     TournamentController.getTournament
 );
 
 // To fetch only:  APPROVED, REJECTED, UNHANDLED torunaments
 tournamentRouter.get(
-    '/:tornamentRequestState', 
+    '/:tornamentRequestState',
     TournamentController.getTournament
 );
 
-// IDK, maybe single player tournament and user wants to join
+// user wants to join a user-only tournament
 tournamentRouter.post(
     '/:tournamentId/request-join-user',
     authenticationMiddleware,
     TournamentController.requestJoinUser,
 );
 
-// IDK, either user wants to join team or team wants to join tournament
+// team wants to join a team-only tournament
 tournamentRouter.post(
     '/:tournamentId/request-join-team',
     authenticationMiddleware,

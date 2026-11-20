@@ -96,6 +96,27 @@ async function getTournament(req: Request<{ tournamentId: string }>, res: Respon
     }
 }
 
+async function listUnapprovedParticipants(
+    req: Request<{ tournamentId: string }>,
+    res: Response,
+    next: NextFunction,
+) {
+    const validationResult = tournamentIdParamsSchema.safeParse(req.params);
+    if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties;
+        return res.status(400).json({ errors });
+    }
+
+    try {
+        const participants = await TournamentService.handleListUnapprovedParticipants(
+            validationResult.data.tournamentId,
+        );
+        return res.status(200).send({ data: { participants } });
+    } catch (error) {
+        return next(error);
+    }
+}
+
 async function requestJoinUser(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
 
     const validationResult = tournamentIdParamsSchema.safeParse(req.params);
@@ -266,6 +287,7 @@ export {
     listApprovedTournaments,
     listPendingTournaments,
     getTournament,
+    listUnapprovedParticipants,
     requestJoinUser,
     requestJoinTeam,
     updateTournament,
