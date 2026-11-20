@@ -1,11 +1,19 @@
-import { Pill } from "../ui.js";
+import { Button, Pill } from "../ui.js";
 import TeamLogo from "../team/TeamLogo.js";
-import type { TournamentParticipant } from "../../models/tournament.js";
+import type {
+  TournamentParticipant,
+  TournamentRequestState,
+} from "../../models/tournament.js";
 
 export default function UnapprovedParticipantsList({
   participants,
+  onUpdateJoinRequestStatus,
 }: {
   participants: TournamentParticipant[];
+  onUpdateJoinRequestStatus: (
+    participantId: number,
+    state: TournamentRequestState,
+  ) => Promise<void>;
 }) {
   if (participants.length === 0) {
     return <p className="view__empty">No unapproved participants.</p>;
@@ -44,6 +52,22 @@ export default function UnapprovedParticipantsList({
                   Participant #{participant.id}
                 </span>
               )}
+            </div>
+            <div className="tournament-participants__actions">
+              <Button
+                onClick={() => onUpdateJoinRequestStatus(participantId, "APPROVED")}
+                size="sm"
+                className="tournament-participants__approve"
+              >
+                Approve
+              </Button>
+              <Button
+                onClick={() => onUpdateJoinRequestStatus(participantId, "REJECTED")}
+                size="sm"
+                className="tournament-participants__decline"
+              >
+                Decline
+              </Button>
             </div>
             <Pill>Pending approval</Pill>
           </li>

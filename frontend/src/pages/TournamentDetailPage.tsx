@@ -32,6 +32,7 @@ export default function TournamentDetailPage() {
     unapprovedParticipants,
     unapprovedParticipantsLoading,
     unapprovedParticipantsError,
+    handleUpdateJoinRequestStatus,
   } = useTournamentDetailViewModel(tournamentId);
 
   return (
@@ -145,7 +146,10 @@ export default function TournamentDetailPage() {
                   ) : unapprovedParticipantsError ? (
                     <p className="view__empty" role="alert">{unapprovedParticipantsError}</p>
                   ) : (
-                    <UnapprovedParticipantsList participants={unapprovedParticipants} />
+                    <UnapprovedParticipantsList
+                      participants={unapprovedParticipants}
+                      onUpdateJoinRequestStatus={handleUpdateJoinRequestStatus}
+                    />
                   )}
                 </div>
               )}

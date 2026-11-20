@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
-import type { TournamentDetail, TournamentParticipant } from "../models/tournament.js";
+import type { TournamentDetail, TournamentParticipant, TournamentRequestState } from "../models/tournament.js";
 import { useAuth } from "../contexts/AuthContext.js";
-import {
-    getTournamentDetail,
-    getUnapprovedTournamentParticipants,
-} from "../services/tournamentApi.js";
+import { getTournamentDetail } from "../services/tournamentApi.js";
 
 export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const [tournament, setTournament] = useState<TournamentDetail | null>(null);
@@ -17,6 +14,40 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         error: string | null;
     } | null>(null);
     const { currentUser, makeProtectedApiRequest } = useAuth();
+
+    const handleUpdateJoinRequestStatus = async (
+        participantId: number,
+        state: TournamentRequestState,
+    ) => {
+        if (!tournament) {
+            return;
+        }
+
+        await makeProtectedApiRequest(`tournament/${tournament.id}/participants/join-request-state`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                participantId,
+                joinRequestState: state,
+            }),
+        });
+
+        const refreshedTournament = await getTournamentDetail(tournament.id);
+        setTournament(refreshedTournament);
+
+        const { participants } = await makeProtectedApiRequest<{
+            participants: TournamentParticipant[];
+        }>(`tournament/${tournament.id}/participants/unapproved`);
+
+        setUnapprovedState({
+            tournamentId: tournament.id,
+            participants,
+            loading: false,
+            error: null,
+        });
+    };
 
     useEffect(() => {
         if (!tournamentId) return;
@@ -51,12 +82,13 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         currentUser &&
         (currentUser.id === tournament.creatorId || currentUser.id === tournament.organizerId),
     );
+    const unapprovedTournamentId = tournament?.id;
 
     useEffect(() => {
-        if (!tournament || !canViewUnapprovedParticipants) return;
+        if (!unapprovedTournamentId || !canViewUnapprovedParticipants) return;
 
         let cancelled = false;
-        const validTournamentId = tournament.id;
+        const validTournamentId = unapprovedTournamentId;
 
         async function loadUnapprovedParticipants() {
             setUnapprovedState({
@@ -67,10 +99,9 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
             });
 
             try {
-                const participants = await getUnapprovedTournamentParticipants(
-                    validTournamentId,
-                    makeProtectedApiRequest,
-                );
+                const { participants } = await makeProtectedApiRequest<{
+                    participants: TournamentParticipant[];
+                }>(`tournament/${validTournamentId}/participants/unapproved`);
                 if (!cancelled) {
                     setUnapprovedState({
                         tournamentId: validTournamentId,
@@ -95,7 +126,7 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         return () => {
             cancelled = true;
         };
-    }, [tournament, canViewUnapprovedParticipants, makeProtectedApiRequest]);
+    }, [unapprovedTournamentId, canViewUnapprovedParticipants, makeProtectedApiRequest]);
 
     const currentUnapprovedState =
         canViewUnapprovedParticipants && unapprovedState?.tournamentId === tournament?.id
@@ -110,5 +141,6 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         unapprovedParticipants: currentUnapprovedState?.participants ?? [],
         unapprovedParticipantsLoading: currentUnapprovedState?.loading ?? canViewUnapprovedParticipants,
         unapprovedParticipantsError: currentUnapprovedState?.error ?? null,
+        handleUpdateJoinRequestStatus,
     };
 }
