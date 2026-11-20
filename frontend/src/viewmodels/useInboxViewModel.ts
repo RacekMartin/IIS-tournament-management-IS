@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../contexts/AuthContext.js";
 import { getInbox, markInboxMessageSeen } from "../services/inboxApi.js";
 import type { InboxMessage } from "../models/inbox.js";
 
@@ -9,6 +10,7 @@ type Options = {
 };
 
 export function useInboxViewModel({ userId, refreshSignal, onMarkedSeen }: Options) {
+  const { makeProtectedApiRequest } = useAuth();
   const [messages, setMessages] = useState<InboxMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +25,7 @@ export function useInboxViewModel({ userId, refreshSignal, onMarkedSeen }: Optio
       try {
         setLoading(true);
         setError(null);
-        const result = await getInbox();
+        const result = await getInbox(makeProtectedApiRequest);
         if (!cancelled) setMessages(result);
       } catch (cause) {
         if (!cancelled) {
@@ -38,11 +40,11 @@ export function useInboxViewModel({ userId, refreshSignal, onMarkedSeen }: Optio
     return () => {
       cancelled = true;
     };
-  }, [userId, refreshSignal]);
+  }, [userId, refreshSignal, makeProtectedApiRequest]);
 
   const markSeen = async (id: string) => {
     try {
-      const { unreadCount } = await markInboxMessageSeen(id);
+      const { unreadCount } = await markInboxMessageSeen(id, makeProtectedApiRequest);
       setMessages((current) =>
         current.map((message) => (message.id === id ? { ...message, isNew: false } : message)),
       );

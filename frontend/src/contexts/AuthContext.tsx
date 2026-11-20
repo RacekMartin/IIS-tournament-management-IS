@@ -69,38 +69,41 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [clearAuth, getRefreshedAccessToken]);
 
   // Use for endpoints protected by authentication middleware.
-  const makeProtectedApiRequest = async <T,>(path: string, init?: RequestInit): Promise<T> => {
-    let token = accessToken;
-    if (!token) {
+  const makeProtectedApiRequest = useCallback(
+    async <T,>(path: string, init?: RequestInit): Promise<T> => {
+      let token = accessToken;
+      if (!token) {
+        try {
+          token = await getRefreshedAccessToken();
+        } catch (error) {
+          clearAuth();
+          throw error;
+        }
+      }
+
       try {
-        token = await getRefreshedAccessToken();
+        return await makeApiRequest<T>(path, init, token);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.statusCode !== 401) throw error;
+      }
+
+      let refreshedToken: string;
+      try {
+        refreshedToken = await getRefreshedAccessToken();
       } catch (error) {
         clearAuth();
         throw error;
       }
-    }
 
-    try {
-      return await makeApiRequest<T>(path, init, token);
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.statusCode !== 401) throw error;
-    }
-
-    let refreshedToken: string;
-    try {
-      refreshedToken = await getRefreshedAccessToken();
-    } catch (error) {
-      clearAuth();
-      throw error;
-    }
-
-    try {
-      return await makeApiRequest<T>(path, init, refreshedToken);
-    } catch (error) {
-      if (error instanceof ApiError && error.statusCode === 401) clearAuth();
-      throw error;
-    }
-  };
+      try {
+        return await makeApiRequest<T>(path, init, refreshedToken);
+      } catch (error) {
+        if (error instanceof ApiError && error.statusCode === 401) clearAuth();
+        throw error;
+      }
+    },
+    [accessToken, clearAuth, getRefreshedAccessToken],
+  );
 
   useEffect(() => {
     void handleRefresh().catch((error: unknown) => {
