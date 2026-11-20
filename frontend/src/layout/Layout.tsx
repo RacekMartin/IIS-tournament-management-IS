@@ -18,7 +18,7 @@ export default function Layout() {
   });
   const signOut = () => {
     clearAuth();
-    navigate("/login");
+    navigate("/tournaments");
   };
 
   return (
