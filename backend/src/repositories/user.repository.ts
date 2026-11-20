@@ -147,6 +147,8 @@ async function softDelete(id: number) {
 export {
     getByEmail,
     getById,
+    listActiveUsers,
+    listAdminIds,
     getCurrentUserById,
     create,
     getProfileById,

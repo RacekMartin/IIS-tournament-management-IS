@@ -63,7 +63,7 @@ async function notifyTournamentPendingApproval(adminIds: number[], tournamentNam
     }
     return InboxRepository.createMessages(
         adminIds.map((receiverId) => ({
-            receiverId,
+            receiverId: receiverId,
             type: MessageType.TOURNAMENT_PENDING_APPROVAL,
             content: `Tournament ${tournamentName} is waiting for your approval.`,
         })),
