@@ -25,8 +25,7 @@ export const tournamentUpdateBodySchema = z.object({
 );
 
 export const tournamentListQuerySchema = z.object({
-    // The other criteria is APPROVED and PENDING tournaments but this is handled
-    // directly in the repository and service functions so doesnt have to be checked
+    // APPROVED / PENDING tournament status is check in repositories / services
     search: z.string().trim().max(50).optional(),
     state: z.enum(TournamentState).optional(),
 });
