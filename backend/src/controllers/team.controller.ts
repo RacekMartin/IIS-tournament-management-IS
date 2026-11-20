@@ -10,7 +10,28 @@ import {
     teamJoinRequestBodySchema,
     teamJoinRequestDecisionBodySchema,
     teamLeaveBodySchema,
+    teamCreateBodySchema
 } from "../validators/team.validator.js";
+
+async function createTeam(req: Request, res: Response, next: NextFunction) {
+    const bodyResult = teamCreateBodySchema.safeParse(req.body);
+    if (!bodyResult.success) {
+        const errors = z.treeifyError(bodyResult.error).properties;
+        return res.status(400).json({ errors });
+    }
+
+    // This should not happen if auth middleware is used properly
+    if (!req.userId) {
+        return next(new AuthenticationError());
+    }
+
+    try {
+        const data = await TeamService.handleCreateTeam(req.userId, bodyResult.data);
+        return res.status(201).send({ data });
+    } catch (error) {
+        return next(error);
+    }
+}
 
 async function listTeams(_req: Request, res: Response, next: NextFunction) {
     try {
@@ -287,6 +308,7 @@ async function removeMember(req: Request<{ teamId: string; userId: string }>, re
 }
 
 export {
+    createTeam,
     listTeams,
     requestJoinTeam,
     leaveTeam,

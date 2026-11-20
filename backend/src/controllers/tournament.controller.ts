@@ -65,15 +65,6 @@ async function listPendingTournaments(_req: Request, res: Response, next: NextFu
 
 
 async function getTournament(req: Request<{ tournamentId: string }>, res: Response, next: NextFunction) {
-
-    // todo: deleted before submitting the project
-    const requestStartedAt = performance.now();
-    res.once("finish", () => {
-        console.info(
-            `[tournament] GET /${req.params.tournamentId} responded with ${res.statusCode} in ${Math.round(performance.now() - requestStartedAt)}ms`,
-        );
-    });
-
     const validationResult = tournamentIdParamsSchema.safeParse(req.params);
 
     if (!validationResult.success) {
@@ -93,6 +84,27 @@ async function getTournament(req: Request<{ tournamentId: string }>, res: Respon
             })
     } catch (error) {
         next(error);
+    }
+}
+
+async function listUnapprovedParticipants(
+    req: Request<{ tournamentId: string }>,
+    res: Response,
+    next: NextFunction,
+) {
+    const validationResult = tournamentIdParamsSchema.safeParse(req.params);
+    if (!validationResult.success) {
+        const errors = z.treeifyError(validationResult.error).properties;
+        return res.status(400).json({ errors });
+    }
+
+    try {
+        const participants = await TournamentService.handleListUnapprovedParticipants(
+            validationResult.data.tournamentId,
+        );
+        return res.status(200).send({ data: { participants } });
+    } catch (error) {
+        return next(error);
     }
 }
 
@@ -266,6 +278,7 @@ export {
     listApprovedTournaments,
     listPendingTournaments,
     getTournament,
+    listUnapprovedParticipants,
     requestJoinUser,
     requestJoinTeam,
     updateTournament,

@@ -236,7 +236,7 @@ async function getById(tournamentId: number) {
                 logo: participant.team.logo,
                 currentMemberCount: participant.team._count.members,
                 teamLeaderId: participant.team.leader.id,
-                teamLeaderFullName: `${participant.team.leader.firstName} ${participant.team.leader.lastName}`
+                teamLeaderFullName: `${participant.team.leader.firstName} ${participant.team.leader.lastName}`,
             };
         }
 
@@ -248,13 +248,83 @@ async function getById(tournamentId: number) {
 
         return {
             id: participant.user.id,
-            fullName: `${participant.user.firstName} ${participant.user.lastName}`
+            fullName: `${participant.user.firstName} ${participant.user.lastName}`,
         };
     });
 
     return isTeamTournament
         ? { ...common, isTeamTournament: true, teamSize, participants: participantInfo }
         : { ...common, isTeamTournament: false, participants: participantInfo };
+}
+
+async function listUnapprovedParticipants(tournamentId: number) {
+    const tournament = await db.tournament.findUnique({
+        where: { id: tournamentId },
+        select: {
+            isTeamTournament: true,
+            participants: {
+                where: { joinRequestState: RequestState.UNHANDLED },
+                include: {
+                    user: {
+                        select: {
+                            id: true,
+                            firstName: true,
+                            lastName: true,
+                        },
+                    },
+                    team: {
+                        select: {
+                            id: true,
+                            name: true,
+                            logo: true,
+                            leader: {
+                                select: {
+                                    id: true,
+                                    firstName: true,
+                                    lastName: true,
+                                },
+                            },
+                            _count: {
+                                select: { members: true },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    });
+
+    if (!tournament) return undefined;
+
+    return tournament.participants.map((participant) => {
+        if (tournament.isTeamTournament) {
+            if (!participant.team) {
+                throw new ServerError(
+                    `Team tournament ${tournamentId} has a participant without a team`,
+                );
+            }
+
+            return {
+                teamId: participant.team.id,
+                name: participant.team.name,
+                logo: participant.team.logo,
+                currentMemberCount: participant.team._count.members,
+                teamLeaderId: participant.team.leader.id,
+                teamLeaderFullName: `${participant.team.leader.firstName} ${participant.team.leader.lastName}`,
+            };
+        }
+
+        if (!participant.user) {
+            throw new ServerError(
+                `Individual tournament ${tournamentId} has a participant without a user`,
+            );
+        }
+
+        return {
+            id: participant.user.id,
+            fullName: `${participant.user.firstName} ${participant.user.lastName}`,
+        };
+    });
 }
 
 // handles creation of a new participant record which essentialy is a join request in our system
@@ -303,6 +373,8 @@ async function getTournamentJoinInfo(tournamentId: number) {
             isTeamTournament: true,
             state: true,
             autoApproveOn: true,
+            teamSize: true,
+            permissionRequestState: true,
             _count: {
                 select: {
                     participants: {
@@ -323,6 +395,7 @@ export {
     updateOrganizer,
     list,
     getById,
+    listUnapprovedParticipants,
     getSummaryById,
     getTournamentJoinInfo,
     createUserParticipantionRequest,

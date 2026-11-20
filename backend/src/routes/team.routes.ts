@@ -15,6 +15,12 @@ const teamRouter = Router();
 teamRouter.get("/", TeamController.listTeams);
 
 teamRouter.post(
+    "/",
+    authenticationMiddleware,
+    TeamController.createTeam,
+);
+
+teamRouter.post(
     "/request-join",
     authenticationMiddleware,
     TeamController.requestJoinTeam,
