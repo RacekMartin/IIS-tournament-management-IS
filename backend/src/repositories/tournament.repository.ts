@@ -69,7 +69,7 @@ async function list(filter: TournamentListFilter) {
 async function getSummaryById(tournamentId: number) {
     return db.tournament.findUnique({
         where: { id: tournamentId },
-        select: { id: true, name: true, creatorId: true, permissionRequestState: true },
+        select: { id: true, name: true, creatorId: true, permissionRequestState: true, startAt: true },
     });
 }
 

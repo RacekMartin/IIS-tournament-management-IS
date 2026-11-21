@@ -62,6 +62,9 @@ function statusText(tournament: Tournament): string {
 }
 
 export default function TournamentRow({ tournament, onOpen, onGrantPermission, onDeclinePermission }: TournamentRowProps) {
+  // Check if the tournament has already started based on its date
+  const hasStarted = new Date(tournament.startAt).getTime() <= Date.now();
+
   return (
     <div className="tournament-row" onClick={onOpen}>
       <StateIcon state={tournament.state} />
@@ -84,7 +87,11 @@ export default function TournamentRow({ tournament, onOpen, onGrantPermission, o
         // the click on the buttons must not open the detail of the tournament
         <span className="tournament-actions" onClick={(event) => event.stopPropagation()}>
           {onGrantPermission && (
-            <Button size="sm" onClick={onGrantPermission}>
+            <Button
+              size="sm"
+              disabled={hasStarted}
+              title={hasStarted ? "The start date has already passed" : undefined}
+              onClick={onGrantPermission}>
               Grant perm
             </Button>
           )}
