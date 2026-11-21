@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { MembershipState } from "../models/team.js";
 import type { TournamentDetail, TournamentParticipant, TournamentRequestState } from "../models/tournament.js";
 import { useAuth } from "../contexts/AuthContext.js";
 import { getTournamentDetail } from "../services/tournamentApi.js";
@@ -12,6 +13,16 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const [tournamentJoinSubmitted, setTournamentJoinSubmitted] = useState(false);
     const [tournamentStateSubmitting, setTournamentStateSubmitting] = useState(false);
     const [tournamentStateError, setTournamentStateError] = useState<string | null>(null);
+    const [teamMembershipState, setTeamMembershipState] = useState<{
+        key: string;
+        memberships: Record<number, MembershipState>;
+        loading: boolean;
+        error: string | null;
+    } | null>(null);
+    const [joiningTeamId, setJoiningTeamId] = useState<number | null>(null);
+    const [teamJoinError, setTeamJoinError] = useState<string | null>(null);
+    const [leavingTeamId, setLeavingTeamId] = useState<number | null>(null);
+    const [teamLeaveError, setTeamLeaveError] = useState<string | null>(null);
     const [unapprovedState, setUnapprovedState] = useState<{
         tournamentId: number;
         participants: TournamentParticipant[];
@@ -19,6 +30,13 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         error: string | null;
     } | null>(null);
     const { currentUser, makeProtectedApiRequest } = useAuth();
+    const teamIdsKey = tournament?.isTeamTournament
+        ? tournament.participants.map((participant) => participant.teamId).join(",")
+        : "";
+    const teamMembershipKey =
+        currentUser && tournament?.isTeamTournament
+            ? `${tournament.id}:${currentUser.id}:${teamIdsKey}`
+            : null;
 
     // tournament join request
     const handleUpdateJoinRequestStatus = async (
@@ -113,6 +131,118 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         }
     };
 
+    const handleLeaveTournamentTeam = async (teamId: number) => {
+        if (!tournament) return;
+
+        setLeavingTeamId(teamId);
+        setTeamLeaveError(null);
+        try {
+            await makeProtectedApiRequest("team/leave", {
+                method: "DELETE",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ teamId }),
+            });
+            setTeamMembershipState((existing) =>
+                existing?.key === teamMembershipKey
+                    ? {
+                        ...existing,
+                        memberships: { ...existing.memberships, [teamId]: null },
+                    }
+                    : existing,
+            );
+
+            try {
+                const refreshedTournament = await getTournamentDetail(tournament.id);
+                setTournament(refreshedTournament);
+            } catch (cause) {
+                setTeamLeaveError(
+                    cause instanceof Error
+                        ? `You left the team, but tournament details could not be refreshed: ${cause.message}`
+                        : "You left the team, but tournament details could not be refreshed.",
+                );
+            }
+        } catch (cause) {
+            setTeamLeaveError(cause instanceof Error ? cause.message : "Unable to leave team.");
+        } finally {
+            setLeavingTeamId(null);
+        }
+    };
+
+    const handleRequestJoinTeam = async (teamId: number) => {
+        if (!tournament || !currentUser) return;
+
+        setJoiningTeamId(teamId);
+        setTeamJoinError(null);
+        try {
+            await makeProtectedApiRequest("team/request-join", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ teamId }),
+            });
+            setTeamMembershipState((existing) =>
+                existing?.key === teamMembershipKey
+                    ? {
+                        ...existing,
+                        memberships: { ...existing.memberships, [teamId]: "UNHANDLED" },
+                    }
+                    : existing,
+            );
+        } catch (cause) {
+            setTeamJoinError(cause instanceof Error ? cause.message : "Unable to request to join team.");
+        } finally {
+            setJoiningTeamId(null);
+        }
+    };
+
+    useEffect(() => {
+        if (!teamMembershipKey) return;
+
+        const validTeamMembershipKey = teamMembershipKey;
+        let cancelled = false;
+        const teamIds = validTeamMembershipKey.split(":")[2]?.split(",").map(Number) ?? [];
+
+        async function loadTeamMemberships() {
+            try {
+                const membershipEntries = await Promise.all(
+                    teamIds.map(async (teamId) => {
+                        const membership = await makeProtectedApiRequest<{
+                            joinRequestState: MembershipState;
+                        }>(`team/${teamId}/membership`);
+                        return [teamId, membership.joinRequestState] as const;
+                    }),
+                );
+                if (!cancelled) {
+                    setTeamMembershipState({
+                        key: validTeamMembershipKey,
+                        memberships: Object.fromEntries(membershipEntries),
+                        loading: false,
+                        error: null,
+                    });
+                }
+            } catch (cause) {
+                if (!cancelled) {
+                    setTeamMembershipState({
+                        key: validTeamMembershipKey,
+                        memberships: {},
+                        loading: false,
+                        error: cause instanceof Error
+                            ? cause.message
+                            : "Unable to load team memberships.",
+                    });
+                }
+            }
+        }
+
+        void loadTeamMemberships();
+        return () => {
+            cancelled = true;
+        };
+    }, [teamMembershipKey, makeProtectedApiRequest]);
+
     useEffect(() => {
         if (!tournamentId) return;
         const validTournamentId = tournamentId;
@@ -199,6 +329,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         hasOrganizerRights && unapprovedState?.tournamentId === tournament?.id
             ? unapprovedState
             : null;
+    const currentTeamMembershipState =
+        teamMembershipState?.key === teamMembershipKey ? teamMembershipState : null;
 
     return {
         currentUser,
@@ -217,5 +349,18 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         handleTournamentStateUpdate,
         tournamentStateSubmitting,
         tournamentStateError,
+        teamMemberships: currentTeamMembershipState?.memberships ?? {},
+        teamMembershipLoading: Boolean(
+            teamMembershipKey &&
+                (currentTeamMembershipState?.loading !== false ||
+                    currentTeamMembershipState?.error !== null),
+        ),
+        teamMembershipError: currentTeamMembershipState?.error ?? null,
+        joiningTeamId,
+        teamJoinError,
+        handleRequestJoinTeam,
+        leavingTeamId,
+        teamLeaveError,
+        handleLeaveTournamentTeam,
     };
 }

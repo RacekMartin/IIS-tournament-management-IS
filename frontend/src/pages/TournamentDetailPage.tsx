@@ -42,6 +42,15 @@ export default function TournamentDetailPage() {
     handleTournamentStateUpdate,
     tournamentStateSubmitting,
     tournamentStateError,
+    teamMemberships,
+    teamMembershipLoading,
+    teamMembershipError,
+    joiningTeamId,
+    teamJoinError,
+    leavingTeamId,
+    teamLeaveError,
+    handleRequestJoinTeam,
+    handleLeaveTournamentTeam,
   } = useTournamentDetailViewModel(tournamentId);
 
   return (
@@ -145,6 +154,21 @@ export default function TournamentDetailPage() {
                 {tournamentStateError}
               </p>
             )}
+            {teamMembershipError && (
+              <p className="tournament-detail__join-error" role="alert">
+                {teamMembershipError}
+              </p>
+            )}
+            {teamJoinError && (
+              <p className="tournament-detail__join-error" role="alert">
+                {teamJoinError}
+              </p>
+            )}
+            {teamLeaveError && (
+              <p className="tournament-detail__join-error" role="alert">
+                {teamLeaveError}
+              </p>
+            )}
 
             <section className="tournament-detail__summary" aria-label="Tournament overview">
               <div className="tournament-detail__intro">
@@ -217,6 +241,13 @@ export default function TournamentDetailPage() {
               <ApprovedParticipantsList
                 participants={tournament.participants}
                 teamSizeLimit={tournament.isTeamTournament ? tournament.teamSize : null}
+                currentUserId={currentUser?.id}
+                teamMemberships={teamMemberships}
+                teamMembershipLoading={teamMembershipLoading}
+                joiningTeamId={joiningTeamId}
+                leavingTeamId={leavingTeamId}
+                onRequestJoinTeam={(teamId) => void handleRequestJoinTeam(teamId)}
+                onLeaveTeam={(teamId) => void handleLeaveTournamentTeam(teamId)}
               />
 
               {hasOrganizerRights && (
