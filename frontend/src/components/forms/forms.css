@@ -1,0 +1,108 @@
+/******************** Form layout ********************/
+.form {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.form-field {
+  display: grid;
+  gap: 6px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content:space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/******************** Labels ********************/
+.form-label {
+  font: 600 14px var(--font-ui);
+}
+
+/* Asterisk next to thr required fields */
+.form-required {
+  color: var(--accent);
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/******************** Inputs ********************/
+.form-input {
+  width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--primary-dark);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+}
+
+.form-input::placeholder {
+  opacity: 0.6;
+}
+
+.form-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 1px rgba(255, 104, 168, 0.3), 0 0 22px rgba(255, 76, 153, 0.19);
+}
+
+/* For instance "Max team size" when "Single player" mode is selected */
+.form-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.form-textarea {
+  resize: none;
+}
+
+/******************** buttons ********************/
+.form-options {
+  display: flex;
+  gap: 24px;
+}
+
+.form-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.form-option input {
+  accent-color: var(--accent);
+}
+
+.form-actions .btn {
+  height: 44px;
+  min-width: 120px;
+  justify-content: center;
+  font-size: 16px;
+}
+
+/******************** User list in the Create team form ********************/
+/* Fixed height, more users results in scroll */
+.form-user-list {
+  height: 215px;
+  overflow-y: auto;
+}
+
+/* Disable the height limit and scroll bar being propagated from .modal__list */
+.form-user-list .modal__list {
+  max-height: none;
+  overflow-y: visible;
+}
