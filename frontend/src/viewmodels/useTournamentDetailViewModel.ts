@@ -4,7 +4,19 @@ import type { TournamentDetail, TournamentParticipant, TournamentRequestState } 
 import { useAuth } from "../contexts/AuthContext.js";
 import { getTournamentDetail } from "../services/tournamentApi.js";
 
+type TournamentUpdate = {
+    name?: string;
+    description?: string;
+    startAt?: string;
+    isTeamTournament?: boolean;
+    maxParticipants?: number;
+    teamSize?: number | null;
+    autoApproveOn?: boolean;
+    state?: TournamentDetail["state"];
+};
+
 export function useTournamentDetailViewModel(tournamentId: string | undefined) {
+    const [isEditPopupVisible, setIsEditPopupVisible] = useState(false);
     const [tournament, setTournament] = useState<TournamentDetail | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -131,6 +143,36 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         } finally {
             setTournamentStateSubmitting(false);
         }
+    };
+
+    const handleSaveNewTournamentInfo = async (updates: TournamentUpdate) => {
+        if (!tournament) return;
+
+        await makeProtectedApiRequest(`tournament/${tournament.id}`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(updates),
+        });
+
+        const refreshedTournament = await getTournamentDetail(tournament.id);
+        setTournament(refreshedTournament);
+    };
+
+    const handlePromoteUserToOrganizer = async (organizerId: number) => {
+        if (!tournament) return;
+
+        await makeProtectedApiRequest(`tournament/${tournament.id}/organizer`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ organizerId }),
+        });
+
+        const refreshedTournament = await getTournamentDetail(tournament.id);
+        setTournament(refreshedTournament);
     };
 
     const handleGenerateTournamentBracket = async () => {
@@ -368,6 +410,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     return {
         currentUser,
         tournament,
+        isEditPopupVisible,
+        setIsEditPopupVisible,
         loading: Boolean(tournamentId) && loading,
         error: tournamentId ? error : "Tournament not found.",
         canViewUnapprovedParticipants: hasOrganizerRights,
@@ -382,6 +426,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         handleTournamentStateUpdate,
         tournamentStateSubmitting,
         tournamentStateError,
+        handleSaveNewTournamentInfo,
+        handlePromoteUserToOrganizer,
         bracketGenerationSubmitting,
         bracketGenerationError,
         handleGenerateTournamentBracket,

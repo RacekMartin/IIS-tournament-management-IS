@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, GitFork, LogIn, Play, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, GitFork, LogIn, Pencil, Play, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
@@ -29,6 +29,8 @@ export default function TournamentDetailPage() {
   const {
     currentUser,
     tournament,
+    isEditPopupVisible,
+    setIsEditPopupVisible,
     loading,
     error,
     canViewUnapprovedParticipants: hasOrganizerRights,
@@ -123,6 +125,13 @@ export default function TournamentDetailPage() {
               {
                 hasOrganizerRights &&
                 <>
+                  <Button
+                    icon={Pencil}
+                    aria-expanded={isEditPopupVisible}
+                    onClick={() => setIsEditPopupVisible(true)}
+                  >
+                    Edit tournament
+                  </Button>
                   <Button
                     icon={Play}
                     className="tournament-detail__start"
