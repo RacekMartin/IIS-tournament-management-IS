@@ -60,6 +60,12 @@
   box-shadow: 0 0 0 1px rgba(255, 104, 168, 0.3), 0 0 22px rgba(255, 76, 153, 0.19);
 }
 
+/* For instance "Max team size" when "Single player" mode is selected */
+.form-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .form-textarea {
   resize: none;
 }
@@ -79,4 +85,24 @@
 
 .form-option input {
   accent-color: var(--accent);
+}
+
+.form-actions .btn {
+  height: 44px;
+  min-width: 120px;
+  justify-content: center;
+  font-size: 16px;
+}
+
+/******************** User list in the Create team form ********************/
+/* Fixed height, more users results in scroll */
+.form-user-list {
+  height: 215px;
+  overflow-y: auto;
+}
+
+/* Disable the height limit and scroll bar being propagated from .modal__list */
+.form-user-list .modal__list {
+  max-height: none;
+  overflow-y: visible;
 }

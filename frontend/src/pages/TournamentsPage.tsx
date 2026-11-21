@@ -3,8 +3,11 @@ import TournamentFilters from "../components/tournaments/TournamentFilters.js";
 import TournamentRow from "../components/tournaments/TournamentRow.js";
 import "./pages.css";
 
-import { useOutletContext } from "react-router-dom";
-import type { CurrentUser } from "../models/user.js";
+// TEMPORARY
+import CreateTeamForm from "../components/team/CreateTeamForm.js";
+import type { User } from "../models/user.js";
+
+import { useAuth } from "../contexts/AuthContext.js";
 
 import { useState } from "react";
 import CreateTournamentForm from "../components/tournaments/CreateTournamentForm.js";
@@ -21,15 +24,25 @@ const samplePending: Tournament[] = [
   { id: 5, name: "Winter Open", startAt: "2027-01-15T18:00:00.000Z", state: "CREATED", isTeamTournament: true, maxParticipants: 16, participantsCount: 0 },
   { id: 6, name: "Darts Night", startAt: "2027-01-20T18:00:00.000Z", state: "CREATED", isTeamTournament: false, maxParticipants: 32, participantsCount: 0 },
 ];
+// TEMPORARY, only to see the Create team form
+const sampleUsers: User[] = [
+  { id: 1, firstName: "Alex", lastName: "Morgan", email: "alex.morgan@example.test" },
+  { id: 2, firstName: "Sam", lastName: "Rivera", email: "sam.rivera@example.test" },
+  { id: 3, firstName: "Taylor", lastName: "Brooks", email: "taylor.brooks@example.test" },
+  { id: 4, firstName: "Jamie", lastName: "Novak", email: "jamie.novak@example.test" },
+  { id: 5, firstName: "Casey", lastName: "Novak", email: "casey.novak@example.test" },
+  { id: 5, firstName: "Brooke", lastName: "Jubal", email: "bandj@example.test" },
+];
 
 export default function TournamentsPage() {
-  // Layout.tsx provides the data about logged in user via outlet context
-  const context = useOutletContext<{ currentUser: CurrentUser | null }>();
-  const currentUser = context.currentUser;
+  // Sotre the currently logged in user data
+  const { currentUser } = useAuth();
   // Aux vars to make code more readable
   const isLoggedIn = currentUser !== null;
   const isAdmin = currentUser !== null && currentUser.isAdmin;
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
+  // TEMPORARY
+  const [isCreateTeamOpen, setIsCreateTeamOpen] = useState<boolean>(false);
 
   return (
     <div>
@@ -70,7 +83,8 @@ export default function TournamentsPage() {
                 <TournamentRow
                   key={tournament.id}
                   tournament={tournament}
-                  onOpen={() => {}}
+                  // TEMPORARY
+                  onOpen={() => setIsCreateTeamOpen(true)}
                 />
               ))}
             </div>
@@ -78,6 +92,19 @@ export default function TournamentsPage() {
         </section>
       </div>
       {isCreateOpen && <CreateTournamentForm onClose={() => setIsCreateOpen(false)} />}
+      
+      
+      
+      {isCreateTeamOpen && (
+        <CreateTeamForm
+          users={sampleUsers}
+          currentUserId={currentUser?.id}
+          teamSize={4}
+          onClose={() => setIsCreateTeamOpen(false)}
+        />
+      )}
+
+
     </div>
   );
 }

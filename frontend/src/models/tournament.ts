@@ -1,4 +1,5 @@
 export type TournamentState = "CREATED" | "IN_PROGRESS" | "ENDED" | "CANCELLED";
+export type TournamentRequestState = "APPROVED" | "REJECTED" | "UNHANDLED";
 
 export type Tournament = {
   id: number;
@@ -8,8 +9,8 @@ export type Tournament = {
   isTeamTournament: boolean;
   maxParticipants: number;
   participantsCount: number;
-};export type TournamentState = "CREATED" | "IN_PROGRESS" | "ENDED" | "CANCELLED";
-export type TournamentRequestState = "APPROVED" | "REJECTED" | "UNHANDLED";
+};
+
 
 export type TournamentCreator = {
   id: number;

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { PARTICIPANT_OPTIONS, TEAM_SIZE_OPTIONS } from "./tournamentLimits.js";
 import { Check } from "lucide-react";
 import FormModal from "../forms/FormModal.js";
@@ -8,12 +9,38 @@ type CreateTournamentFormProps = {
   onClose: () => void;
 };
 
+// Inserts preceeding zeros before single number time values
+// <input type="datetime-local"> reuires such format
+function timeFormatPad(number: number): string {
+  return String(number).padStart(2, "0");
+}
+
+// Builds string representing local time
+function toDateTimeLocal(date: Date): string {
+  return (
+    date.getFullYear() + "-" + timeFormatPad(date.getMonth() + 1) + "-" + timeFormatPad(date.getDate()) +
+    "T" + timeFormatPad(date.getHours()) + ":" + timeFormatPad(date.getMinutes())
+  );
+}
+
+// Rounds up the current time to the next whole hour and
+// returns datetime-local format string
+function getDefaultStartAt(): string {
+  const date = new Date();
+  date.setHours(date.getHours() + 1, 0, 0, 0);
+  return toDateTimeLocal(date);
+}
+
+
 export default function CreateTournamentForm({
   onClose,
 }: CreateTournamentFormProps) {
+
+  const [isTeam, setIsTeam] = useState<boolean>(true);
+
   return (
     <FormModal title="Create tournament" onClose={onClose}>
-      <form className="form">
+      <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="form-field">
           <span className="form-label">
             Name
@@ -24,6 +51,8 @@ export default function CreateTournamentForm({
             name="name"
             type="text"
             maxLength={50}
+            required
+            placeholder="e.g. Spring Chess Open"
           />
         </label>
 
@@ -34,6 +63,7 @@ export default function CreateTournamentForm({
             name="description"
             rows={11}
             maxLength={500}
+            placeholder="Rules, prize, place of the tournament..."
           />
         </label>
 
@@ -42,7 +72,15 @@ export default function CreateTournamentForm({
             Start date and time
             <span className="form-required">*</span>
           </span>
-          <input className="form-input" name="startAt" type="datetime-local" />
+          <input
+            className="form-input"
+            name="startAt"
+            type="datetime-local"
+            required
+            defaultValue={getDefaultStartAt()}
+            min={toDateTimeLocal(new Date())}
+          />
+          <span className="form-hint">Must be in the future.</span>
         </label>
 
         <div className="form-field">
@@ -52,11 +90,23 @@ export default function CreateTournamentForm({
           </span>
           <div className="form-options">
             <label className="form-option">
-              <input type="radio" name="type" value="team" defaultChecked />
+              <input
+                type="radio"
+                name="type"
+                value="team"
+                checked={isTeam}
+                onChange={() => setIsTeam(true)}
+              />
               Teams
             </label>
             <label className="form-option">
-              <input type="radio" name="type" value="single" />
+              <input
+                type="radio"
+                name="type"
+                value="single"
+                checked={!isTeam}
+                onChange={() => setIsTeam(false)}
+              />
               Single player
             </label>
           </div>
@@ -65,7 +115,7 @@ export default function CreateTournamentForm({
         <div className="form-row">
           <label className="form-field">
             <span className="form-label">
-              Max participants
+              {isTeam ? "Max teams" : "Max players"}
               <span className="form-required">*</span>
             </span>
             <select
@@ -83,12 +133,15 @@ export default function CreateTournamentForm({
 
           <label className="form-field">
             <span className="form-label">
-                Max team size
+              Max team size
+              {isTeam && <span className="form-required">*</span>}
             </span>
             <select
               className="form-input"
               name="teamSize"
               defaultValue="4"
+              disabled={!isTeam}
+              required={isTeam}
             >
               {TEAM_SIZE_OPTIONS.map((size) => (
                 <option key={size} value={size}>
@@ -109,7 +162,7 @@ export default function CreateTournamentForm({
 
         <div className="form-actions">
           <Button onClick={onClose}>Cancel</Button>
-          <Button>Create</Button>
+          <Button type="submit">Create</Button>
         </div>
       </form>
     </FormModal>
