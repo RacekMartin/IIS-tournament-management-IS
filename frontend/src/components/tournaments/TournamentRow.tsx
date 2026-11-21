@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, CircleDot, CircleX, User, Users } from "lucide-react";
 import { Button } from "../ui.js";
 import type { Tournament, TournamentState } from "../../models/tournament.js";
+import { useState } from "react";
 import "./tournaments.css";
 
 type TournamentRowProps = {
@@ -62,8 +63,11 @@ function statusText(tournament: Tournament): string {
 }
 
 export default function TournamentRow({ tournament, onOpen, onGrantPermission, onDeclinePermission }: TournamentRowProps) {
-  // Check if the tournament has already started based on its date
-  const hasStarted = new Date(tournament.startAt).getTime() <= Date.now();
+  // Date.now() must not be called directly while rendering
+  // useState with a function calls it only once
+  const [now] = useState(() => Date.now());
+  // A tournament that has already started can only be declined
+  const hasStarted = new Date(tournament.startAt).getTime() <= now;
 
   return (
     <div className="tournament-row" onClick={onOpen}>

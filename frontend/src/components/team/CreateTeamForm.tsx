@@ -67,7 +67,7 @@ export default function CreateTeamForm({
           <textarea
             className="form-input form-textarea"
             name="description"
-            rows={6}
+            rows={5}
             maxLength={255}
             placeholder="Who you are, what you play..."
           />

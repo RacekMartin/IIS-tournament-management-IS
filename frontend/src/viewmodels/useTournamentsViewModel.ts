@@ -21,6 +21,9 @@ export function useTournamentsViewModel() {
   // and the tournament list has to be reloadeed
   const [reloadCounter, setReloadCounter] = useState<number>(0);
 
+  // Shown above the list after the user created a tournament
+  const [createdMessage, setCreatedMessage] = useState<string | null>(null);
+
   // Approved tournaments loading
   useEffect(() => {
     let cancelled = false;
@@ -110,6 +113,11 @@ export function useTournamentsViewModel() {
     return updateApproval(tournamentId, "REJECTED");
   }
 
+  function handleTournamentCreated() {
+    setCreatedMessage("Tournament created. It will appear in the list after an admin approves it.");
+    setReloadCounter(reloadCounter + 1);
+  }
+
   return {
     tournaments,
     loading,
@@ -122,5 +130,7 @@ export function useTournamentsViewModel() {
     pendingError,
     grantPermission,
     declinePermission,
+    createdMessage,
+    handleTournamentCreated,
   };
 }
