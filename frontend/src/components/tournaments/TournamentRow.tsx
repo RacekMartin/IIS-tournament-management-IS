@@ -5,7 +5,8 @@ import "./tournaments.css";
 
 type TournamentRowProps = {
   tournament: Tournament;
-  // when it is given, the "Grant perm" button is shown (only for the admin)
+  onOpen: () => void;
+  // "Grant perm" button is shown only for the admin
   onGrantPermission?: () => void;
 };
 
@@ -58,9 +59,9 @@ function statusText(tournament: Tournament): string {
   return "cancelled";
 }
 
-export default function TournamentRow({ tournament, onGrantPermission }: TournamentRowProps) {
+export default function TournamentRow({ tournament, onOpen, onGrantPermission }: TournamentRowProps) {
   return (
-    <div className="tournament-row">
+    <div className="tournament-row" onClick={onOpen}>
       <StateIcon state={tournament.state} />
 
       <span className="tournament-name">{tournament.name}</span>
@@ -78,9 +79,12 @@ export default function TournamentRow({ tournament, onGrantPermission }: Tournam
       </span>
 
       {onGrantPermission && (
-        <Button size="sm" onClick={onGrantPermission}>
-          Grant perm
-        </Button>
+        // the click on the button must not open the detail of the tournament
+        <span onClick={(event) => event.stopPropagation()}>
+          <Button size="sm" onClick={onGrantPermission}>
+            Grant perm
+          </Button>
+        </span>
       )}
     </div>
   );

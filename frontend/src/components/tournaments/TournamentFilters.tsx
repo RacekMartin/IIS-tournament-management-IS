@@ -4,10 +4,11 @@ import "./tournaments.css";
 
 type TournamentFiltersProps = {
   canCreate: boolean;
+  onCreate: () => void;
 };
 
 // Search box, state select and the Create button above the list
-export default function TournamentFilters({ canCreate }: TournamentFiltersProps) {
+export default function TournamentFilters({ canCreate, onCreate }: TournamentFiltersProps) {
   return (
     <div className="tournament-filters">
       <div className="search">
@@ -29,7 +30,7 @@ export default function TournamentFilters({ canCreate }: TournamentFiltersProps)
         <option value="CANCELLED">Cancelled</option>
       </select>
 
-      {canCreate && <Button icon={Plus}>Create</Button>}
+      {canCreate && <Button icon={Plus} onClick={onCreate}>Create</Button>}
     </div>
   );
 }

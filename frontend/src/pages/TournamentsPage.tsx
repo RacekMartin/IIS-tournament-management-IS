@@ -1,9 +1,13 @@
 import PageHeader from "../layout/PageHeader";
 import TournamentFilters from "../components/tournaments/TournamentFilters.js";
 import TournamentRow from "../components/tournaments/TournamentRow.js";
+import "./pages.css";
+
 import { useOutletContext } from "react-router-dom";
 import type { CurrentUser } from "../models/user.js";
-import "./pages.css";
+
+import { useState } from "react";
+import CreateTournamentForm from "../components/tournaments/CreateTournamentForm.js";
 
 // TEMPORARY sample data, only to see the design. The viewmodel will replace it.
 import type { Tournament } from "../models/tournament.js";
@@ -25,16 +29,20 @@ export default function TournamentsPage() {
   // Aux vars to make code more readable
   const isLoggedIn = currentUser !== null;
   const isAdmin = currentUser !== null && currentUser.isAdmin;
+  const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
 
   return (
-    <>
+    <div>
       <PageHeader
         title="Tournaments"
         description="Browse, create, and manage tournaments."
       />
 
       <div className="view__body">
-        <TournamentFilters canCreate={isLoggedIn} />
+        <TournamentFilters
+          canCreate={isLoggedIn}
+          onCreate={() => setIsCreateOpen(true)}
+        />
 
         {isAdmin && (
           <section className="tournament-section">
@@ -44,6 +52,7 @@ export default function TournamentsPage() {
                 <TournamentRow
                   key={tournament.id}
                   tournament={tournament}
+                  onOpen={() => {}}
                   onGrantPermission={() => {}}
                 />
               ))}
@@ -58,12 +67,17 @@ export default function TournamentsPage() {
           ) : (
             <div className="tournament-list">
               {sampleTournaments.map((tournament) => (
-                <TournamentRow key={tournament.id} tournament={tournament} />
+                <TournamentRow
+                  key={tournament.id}
+                  tournament={tournament}
+                  onOpen={() => {}}
+                />
               ))}
             </div>
           )}
         </section>
       </div>
-    </>
+      {isCreateOpen && <CreateTournamentForm onClose={() => setIsCreateOpen(false)} />}
+    </div>
   );
 }
