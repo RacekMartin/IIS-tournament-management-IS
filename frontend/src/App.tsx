@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./layout/Layout";
 import TournamentsPage from "./pages/TournamentsPage.js";
+import TournamentDetailPage from "./pages/TournamentDetailPage.js";
 import UsersPage from "./pages/UsersPage.js";
 import MatchesPage from "./pages/MatchesPage.js";
 import InboxPage from "./pages/InboxPage.js";
@@ -19,6 +20,7 @@ function App() {
           <Route element={<Layout />}>
             <Route index element={<Navigate to="/tournaments" replace />} />
             <Route path="tournaments" element={<TournamentsPage />} />
+            <Route path="tournaments/:tournamentId" element={<TournamentDetailPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="matches" element={<MatchesPage />} />
             <Route path="inbox" element={<InboxPage />} />

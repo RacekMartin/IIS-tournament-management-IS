@@ -32,16 +32,16 @@ async function handleListPendingTournaments() {
 async function handleCreateTournament(creatorId: number, input: TournamentCreateInput) {
     // Chcek if the tournament is team or single player and assert
     // whether the team size is valid 
-    if(input.isTeamTournament){
+    if (input.isTeamTournament) {
         if (input.teamSize === null || input.teamSize === undefined) {
             throw new ValidationError('team tournaments need to have team size specified');
         }
-        if(input.teamSize < MINIMUM_TEAM_SIZE){
+        if (input.teamSize < MINIMUM_TEAM_SIZE) {
             throw new ValidationError(`team size has to be at least ${MINIMUM_TEAM_SIZE}`);
         }
     }
-    else{
-        if(input.teamSize !== null && input.teamSize !== undefined){
+    else {
+        if (input.teamSize !== null && input.teamSize !== undefined) {
             throw new ValidationError('individual tournaments cannot have a team size specified');
         }
     }
@@ -69,7 +69,7 @@ async function handleCreateTournament(creatorId: number, input: TournamentCreate
         if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
             throw new ConflictError('tournament name has alredy been used in the past');
         }
-        else{
+        else {
             throw error;
         }
     }
@@ -94,6 +94,14 @@ async function handleGetTournament(tournamentId: number) {
     }
 }
 
+async function handleListUnapprovedParticipants(tournamentId: number) {
+    const participants = await TournamentRepository.listUnapprovedParticipants(tournamentId);
+    if (!participants) {
+        throw new NotFoundError("tournament not found");
+    }
+    return participants;
+}
+
 async function handleRequestJoinUser(tournamentId: number, userId: number) {
 
     const data = await TournamentRepository.getTournamentJoinInfo(tournamentId);
@@ -111,9 +119,20 @@ async function handleRequestJoinUser(tournamentId: number, userId: number) {
         throw new ConflictError('maximum number of participants reached');
     }
 
-    const participantReq = await TournamentRepository.createUserParticipantionRequest(tournamentId, userId, data.autoApproveOn);
-    if (!participantReq) {
-        throw new ServerError('unable to create participation request');
+    try {
+        const participantReq = await TournamentRepository.createUserParticipantionRequest(tournamentId, userId, data.autoApproveOn);
+        if (!participantReq) {
+            throw new ServerError('unable to create participation request');
+        }
+        return participantReq;
+    } catch (error) {
+        if (error instanceof PrismaClientKnownRequestError &&
+            error.code === "P2002"
+        ) {
+            throw new ConflictError("already participating in the tournament")
+        }
+
+        throw error;
     }
 }
 
@@ -134,11 +153,24 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
         throw new ConflictError('maximum number of participants reached');
     }
 
-    const participantReq = await TournamentRepository.createTeamParticipantionRequest(tournamentId, teamId, data.autoApproveOn);
+    try {
+        const participantReq = await TournamentRepository.createTeamParticipantionRequest(tournamentId, teamId, data.autoApproveOn);
+        if (!participantReq) {
+            throw new ServerError('unable to create participation request');
+        }
+    } catch (error) {
+        if (error instanceof PrismaClientKnownRequestError &&
+            error.code === "P2002"
+        ) {
+            throw new ConflictError("already participating in the tournament")
+        }
 
-    if (!participantReq) {
-        throw new ServerError('unable to create participation request');
+        throw error;
     }
+}
+
+async function handleGenerateTournamentBracket(tournamentId: number) {
+    return TournamentRepository.generateBracket(tournamentId);
 }
 
 async function handleUpdateTournament(tournamentId: number, dataToUpdate: TournamentUpdateInput) {
@@ -201,8 +233,10 @@ export {
     handleListApprovedTournaments,
     handleListPendingTournaments,
     handleGetTournament,
+    handleListUnapprovedParticipants,
     handleRequestJoinUser,
     handleRequestJoinTeam,
+    handleGenerateTournamentBracket,
     handleUpdateTournament,
     handleUpdateTournamentApproval,
     handleUpdateTournamentOrganizer,
