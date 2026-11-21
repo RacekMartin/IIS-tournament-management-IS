@@ -1,7 +1,9 @@
 import { ArrowLeft, CalendarDays, GitFork, LogIn, Play, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { useState } from "react";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
+import TournamentBracket from "../components/tournament/TournamentBracket.js";
 import UnapprovedParticipantsList from "../components/tournament/UnapprovedParticipantsList.js";
 import { Button } from "../components/ui.js";
 import { useTournamentDetailViewModel } from "../viewmodels/useTournamentDetailViewModel.js";
@@ -25,6 +27,7 @@ function formatStatus(status: TournamentState | TournamentRequestState): string 
 
 export default function TournamentDetailPage() {
   const { tournamentId } = useParams<{ tournamentId: string }>();
+  const [bracketVisible, setBracketVisible] = useState(false);
   const {
     currentUser,
     tournament,
@@ -138,8 +141,12 @@ export default function TournamentDetailPage() {
                   >
                     Cancel tournament
                   </Button>
-                  <Button icon={GitFork} className="tournament-detail__bracket">
-                    Generate bracket
+                  <Button
+                    icon={GitFork}
+                    className="tournament-detail__bracket"
+                    onClick={() => setBracketVisible((visible) => !visible)}
+                  >
+                    {bracketVisible ? "Hide bracket" : "Generate bracket"}
                   </Button>
                 </>
               }
@@ -229,6 +236,15 @@ export default function TournamentDetailPage() {
                 </div>
               </dl>
             </section>
+
+            {bracketVisible && (
+              <section className="tournament-panel" aria-labelledby="tournament-bracket-title">
+                <header className="tournament-panel__header">
+                  <h2 id="tournament-bracket-title">Tournament bracket</h2>
+                </header>
+                <TournamentBracket tournament={tournament} />
+              </section>
+            )}
 
             <section className="tournament-panel" aria-labelledby="participants-title">
               <header className="tournament-panel__header">

@@ -232,6 +232,7 @@ async function getById(tournamentId: number) {
             }
 
             return {
+                participantId: participant.participantId,
                 teamId: participant.team.id,
                 name: participant.team.name,
                 logo: participant.team.logo,
@@ -248,6 +249,7 @@ async function getById(tournamentId: number) {
         }
 
         return {
+            participantId: participant.participantId,
             id: participant.user.id,
             fullName: `${participant.user.firstName} ${participant.user.lastName}`,
         };

@@ -8,11 +8,13 @@ export type TournamentCreator = {
 };
 
 export type IndividualTournamentParticipant = {
+  participantId: number;
   id: number;
   fullName: string;
 };
 
 export type TeamTournamentParticipant = {
+  participantId: number;
   teamId: number;
   name: string;
   logo: string | null;
