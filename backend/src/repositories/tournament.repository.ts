@@ -3,7 +3,7 @@ import type { Prisma } from "../generated/prisma/client.js";
 import { RequestState, TournamentState } from "../generated/prisma/client.js";
 
 import type { TournamentUpdateInput } from "../validators/tournament.validator.js";
-import { NotFoundError, ServerError } from "../errors/errors.js";
+import { ConflictError, NotFoundError, ServerError } from "../errors/errors.js";
 
 export interface TournamentCreateData {
     name: string;
@@ -365,6 +365,111 @@ async function createTeamParticipantionRequest(tournamentId: number, teamId: num
     });
 }
 
+type BracketProgress = {
+    hasEntrant: boolean;
+    advancingParticipantId: number | null;
+};
+
+function getBracketSeedOrder(bracketSize: number): number[] {
+    let order = [1, 2];
+    while (order.length < bracketSize) {
+        const lastSeed = order.length * 2 + 1;
+        order = order.flatMap((seed) => [seed, lastSeed - seed]);
+    }
+    return order;
+}
+
+async function generateBracket(tournamentId: number) {
+    return db.$transaction(async (tx) => {
+        const tournament = await tx.tournament.findUnique({
+            where: { id: tournamentId },
+            select: {
+                participants: {
+                    where: { joinRequestState: RequestState.APPROVED },
+                    orderBy: { participantId: "asc" },
+                    select: { participantId: true },
+                },
+            },
+        });
+
+        if (!tournament) {
+            throw new NotFoundError("tournament not found");
+        }
+
+        const participantIds = tournament.participants.map(({ participantId }) => participantId);
+        if (participantIds.length < 2) {
+            throw new ConflictError("at least two approved participants are required to generate a bracket");
+        }
+
+        const bracketSize = 2 ** Math.ceil(Math.log2(participantIds.length));
+        const seedOrder = getBracketSeedOrder(bracketSize);
+        const firstRoundSlots = seedOrder.map((seed) => participantIds[seed - 1] ?? null);
+        const roundCount = Math.log2(bracketSize);
+        const matches: Prisma.MatchCreateManyInput[] = [];
+        let previousRound: BracketProgress[] = [];
+
+        for (let round = 1; round <= roundCount; round += 1) {
+            const matchesInRound = bracketSize / 2 ** round;
+            const currentRound: BracketProgress[] = [];
+
+            for (let index = 0; index < matchesInRound; index += 1) {
+                let sideAId: number | null = null;
+                let sideBId: number | null = null;
+                let hasEntrant = false;
+                let advancingParticipantId: number | null = null;
+
+                if (round === 1) {
+                    sideAId = firstRoundSlots[index * 2] ?? null;
+                    sideBId = firstRoundSlots[index * 2 + 1] ?? null;
+                    const hasSideA = sideAId !== null;
+                    const hasSideB = sideBId !== null;
+                    hasEntrant = hasSideA || hasSideB;
+                    if (hasSideA !== hasSideB) {
+                        advancingParticipantId = sideAId ?? sideBId;
+                    }
+                } else {
+                    const leftFeeder = previousRound[index * 2];
+                    const rightFeeder = previousRound[index * 2 + 1];
+                    sideAId = leftFeeder?.advancingParticipantId ?? null;
+                    sideBId = rightFeeder?.advancingParticipantId ?? null;
+                    const activeFeederCount =
+                        Number(leftFeeder?.hasEntrant ?? false) +
+                        Number(rightFeeder?.hasEntrant ?? false);
+                    hasEntrant = activeFeederCount > 0;
+                    if (activeFeederCount === 1) {
+                        advancingParticipantId = leftFeeder?.hasEntrant
+                            ? leftFeeder.advancingParticipantId
+                            : rightFeeder?.advancingParticipantId ?? null;
+                    }
+                }
+
+                matches.push({
+                    tournamentId,
+                    round,
+                    position: index + 1,
+                    sideAId,
+                    sideBId,
+                    startAt: null,
+                    lengthMinutes: null,
+                    sideAPts: null,
+                    sideBPts: null,
+                    note: null,
+                });
+                currentRound.push({ hasEntrant, advancingParticipantId });
+            }
+
+            previousRound = currentRound;
+        }
+
+        await tx.match.deleteMany({ where: { tournamentId } });
+        await tx.match.createMany({ data: matches });
+        return tx.match.findMany({
+            where: { tournamentId },
+            orderBy: [{ round: "asc" }, { position: "asc" }],
+        });
+    });
+}
+
 // Counts only participants whose join requests have been approved
 async function getTournamentJoinInfo(tournamentId: number) {
     const tournament = await db.tournament.findFirst({
@@ -404,4 +509,5 @@ export {
     createUserParticipantionRequest,
     createTeamParticipantionRequest,
     getTournamentAccess,
+    generateBracket,
 };

@@ -169,6 +169,10 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
     }
 }
 
+async function handleGenerateTournamentBracket(tournamentId: number) {
+    return TournamentRepository.generateBracket(tournamentId);
+}
+
 async function handleUpdateTournament(tournamentId: number, dataToUpdate: TournamentUpdateInput) {
     // if the user decides to change tournament type to team tournament team size needs to be provided as well
     // and has to be greater than MINIMUM_TEAM_SIZE
@@ -232,6 +236,7 @@ export {
     handleListUnapprovedParticipants,
     handleRequestJoinUser,
     handleRequestJoinTeam,
+    handleGenerateTournamentBracket,
     handleUpdateTournament,
     handleUpdateTournamentApproval,
     handleUpdateTournamentOrganizer,

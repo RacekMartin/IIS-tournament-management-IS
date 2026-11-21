@@ -13,6 +13,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const [tournamentJoinSubmitted, setTournamentJoinSubmitted] = useState(false);
     const [tournamentStateSubmitting, setTournamentStateSubmitting] = useState(false);
     const [tournamentStateError, setTournamentStateError] = useState<string | null>(null);
+    const [bracketGenerationSubmitting, setBracketGenerationSubmitting] = useState(false);
+    const [bracketGenerationError, setBracketGenerationError] = useState<string | null>(null);
     const [teamMembershipState, setTeamMembershipState] = useState<{
         key: string;
         memberships: Record<number, MembershipState>;
@@ -94,9 +96,9 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
 
             const refreshedTournament = await getTournamentDetail(tournament.id);
             setTournament(refreshedTournament);
-        } catch (cause) {
+        } catch (error) {
             setTournamentJoinError(
-                cause instanceof Error ? cause.message : "Unable to join tournament.",
+                error instanceof Error ? error.message : "Unable to join tournament.",
             );
         } finally {
             setTournamentJoinSubmitting(false);
@@ -122,12 +124,43 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
 
             const refreshedTournament = await getTournamentDetail(tournament.id);
             setTournament(refreshedTournament);
-        } catch (cause) {
+        } catch (error) {
             setTournamentStateError(
-                cause instanceof Error ? cause.message : "Unable to update tournament status.",
+                error instanceof Error ? error.message : "Unable to update tournament status.",
             );
         } finally {
             setTournamentStateSubmitting(false);
+        }
+    };
+
+    const handleGenerateTournamentBracket = async () => {
+        if (!tournament) return;
+
+        setBracketGenerationSubmitting(true);
+        setBracketGenerationError(null);
+        try {
+            await makeProtectedApiRequest(`tournament/${tournament.id}/bracket`, {
+                method: "POST",
+            });
+        } catch (error) {
+            setBracketGenerationError(
+                error instanceof Error ? error.message : "Unable to generate tournament bracket.",
+            );
+            setBracketGenerationSubmitting(false);
+            return;
+        }
+
+        try {
+            const refreshedTournament = await getTournamentDetail(tournament.id);
+            setTournament(refreshedTournament);
+        } catch (error) {
+            setBracketGenerationError(
+                error instanceof Error
+                    ? `Bracket generated, but tournament details could not be refreshed: ${error.message}`
+                    : "Bracket generated, but tournament details could not be refreshed.",
+            );
+        } finally {
+            setBracketGenerationSubmitting(false);
         }
     };
 
@@ -156,15 +189,15 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
             try {
                 const refreshedTournament = await getTournamentDetail(tournament.id);
                 setTournament(refreshedTournament);
-            } catch (cause) {
+            } catch (error) {
                 setTeamLeaveError(
-                    cause instanceof Error
-                        ? `You left the team, but tournament details could not be refreshed: ${cause.message}`
+                    error instanceof Error
+                        ? `You left the team, but tournament details could not be refreshed: ${error.message}`
                         : "You left the team, but tournament details could not be refreshed.",
                 );
             }
-        } catch (cause) {
-            setTeamLeaveError(cause instanceof Error ? cause.message : "Unable to leave team.");
+        } catch (error) {
+            setTeamLeaveError(error instanceof Error ? error.message : "Unable to leave team.");
         } finally {
             setLeavingTeamId(null);
         }
@@ -191,8 +224,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
                     }
                     : existing,
             );
-        } catch (cause) {
-            setTeamJoinError(cause instanceof Error ? cause.message : "Unable to request to join team.");
+        } catch (error) {
+            setTeamJoinError(error instanceof Error ? error.message : "Unable to request to join team.");
         } finally {
             setJoiningTeamId(null);
         }
@@ -223,14 +256,14 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
                         error: null,
                     });
                 }
-            } catch (cause) {
+            } catch (error) {
                 if (!cancelled) {
                     setTeamMembershipState({
                         key: validTeamMembershipKey,
                         memberships: {},
                         loading: false,
-                        error: cause instanceof Error
-                            ? cause.message
+                        error: error instanceof Error
+                            ? error.message
                             : "Unable to load team memberships.",
                     });
                 }
@@ -259,9 +292,9 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
                 setTournament(null);
                 const result = await getTournamentDetail(validTournamentId);
                 if (!cancelled) setTournament(result);
-            } catch (cause) {
+            } catch (error) {
                 if (!cancelled) {
-                    setError(cause instanceof Error ? cause.message : "Something went wrong");
+                    setError(error instanceof Error ? error.message : "Something went wrong");
                 }
             } finally {
                 if (!cancelled) setLoading(false);
@@ -307,13 +340,13 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
                         error: null,
                     });
                 }
-            } catch (cause) {
+            } catch (error) {
                 if (!cancelled) {
                     setUnapprovedState({
                         tournamentId: validTournamentId,
                         participants: [],
                         loading: false,
-                        error: cause instanceof Error ? cause.message : "Something went wrong",
+                        error: error instanceof Error ? error.message : "Something went wrong",
                     });
                 }
             }
@@ -349,6 +382,9 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         handleTournamentStateUpdate,
         tournamentStateSubmitting,
         tournamentStateError,
+        bracketGenerationSubmitting,
+        bracketGenerationError,
+        handleGenerateTournamentBracket,
         teamMemberships: currentTeamMembershipState?.memberships ?? {},
         teamMembershipLoading: Boolean(
             teamMembershipKey &&

@@ -1,6 +1,5 @@
 import { ArrowLeft, CalendarDays, GitFork, LogIn, Play, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { useState } from "react";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
 import TournamentBracket from "../components/tournament/TournamentBracket.js";
@@ -27,7 +26,6 @@ function formatStatus(status: TournamentState | TournamentRequestState): string 
 
 export default function TournamentDetailPage() {
   const { tournamentId } = useParams<{ tournamentId: string }>();
-  const [bracketVisible, setBracketVisible] = useState(false);
   const {
     currentUser,
     tournament,
@@ -45,6 +43,9 @@ export default function TournamentDetailPage() {
     handleTournamentStateUpdate,
     tournamentStateSubmitting,
     tournamentStateError,
+    bracketGenerationSubmitting,
+    bracketGenerationError,
+    handleGenerateTournamentBracket,
     teamMemberships,
     teamMembershipLoading,
     teamMembershipError,
@@ -144,9 +145,10 @@ export default function TournamentDetailPage() {
                   <Button
                     icon={GitFork}
                     className="tournament-detail__bracket"
-                    onClick={() => setBracketVisible((visible) => !visible)}
+                    disabled={bracketGenerationSubmitting}
+                    onClick={() => void handleGenerateTournamentBracket()}
                   >
-                    {bracketVisible ? "Hide bracket" : "Generate bracket"}
+                    {bracketGenerationSubmitting ? "Generating…" : "Generate bracket"}
                   </Button>
                 </>
               }
@@ -159,6 +161,11 @@ export default function TournamentDetailPage() {
             {tournamentStateError && (
               <p className="tournament-detail__join-error" role="alert">
                 {tournamentStateError}
+              </p>
+            )}
+            {bracketGenerationError && (
+              <p className="tournament-detail__join-error" role="alert">
+                {bracketGenerationError}
               </p>
             )}
             {teamMembershipError && (
@@ -237,14 +244,12 @@ export default function TournamentDetailPage() {
               </dl>
             </section>
 
-            {bracketVisible && (
-              <section className="tournament-panel" aria-labelledby="tournament-bracket-title">
-                <header className="tournament-panel__header">
-                  <h2 id="tournament-bracket-title">Tournament bracket</h2>
-                </header>
-                <TournamentBracket tournament={tournament} />
-              </section>
-            )}
+            <section className="tournament-panel" aria-labelledby="tournament-bracket-title">
+              <header className="tournament-panel__header">
+                <h2 id="tournament-bracket-title">Tournament bracket</h2>
+              </header>
+              <TournamentBracket tournament={tournament} />
+            </section>
 
             <section className="tournament-panel" aria-labelledby="participants-title">
               <header className="tournament-panel__header">
