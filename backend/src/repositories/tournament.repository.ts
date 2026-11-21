@@ -82,9 +82,6 @@ async function update(tournamentId: number, data: TournamentUpdateInput) {
         ...(data.name !== undefined && { name: data.name }),
         ...(data.description !== undefined && { description: data.description }),
         ...(data.startAt !== undefined && { startAt: data.startAt }),
-        ...(data.isTeamTournament !== undefined && {
-            isTeamTournament: data.isTeamTournament,
-        }),
         ...(data.maxParticipants !== undefined && {
             maxParticipants: data.maxParticipants,
         }),

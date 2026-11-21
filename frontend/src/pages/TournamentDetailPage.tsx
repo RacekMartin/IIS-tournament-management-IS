@@ -2,6 +2,7 @@ import { ArrowLeft, CalendarDays, GitFork, LogIn, Pencil, Play, X } from "lucide
 import { Link, useParams } from "react-router-dom";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
+import EditTournamentForm from "../components/tournament/EditTournamentForm.js";
 import TournamentBracket from "../components/tournament/TournamentBracket.js";
 import UnapprovedParticipantsList from "../components/tournament/UnapprovedParticipantsList.js";
 import { Button } from "../components/ui.js";
@@ -45,6 +46,7 @@ export default function TournamentDetailPage() {
     handleTournamentStateUpdate,
     tournamentStateSubmitting,
     tournamentStateError,
+    handleSaveNewTournamentInfo,
     bracketGenerationSubmitting,
     bracketGenerationError,
     handleGenerateTournamentBracket,
@@ -302,6 +304,13 @@ export default function TournamentDetailPage() {
           </>
         )}
       </div>
+      {hasOrganizerRights && tournament && isEditPopupVisible && (
+        <EditTournamentForm
+          tournament={tournament}
+          onClose={() => setIsEditPopupVisible(false)}
+          onSave={handleSaveNewTournamentInfo}
+        />
+      )}
     </>
   );
 }

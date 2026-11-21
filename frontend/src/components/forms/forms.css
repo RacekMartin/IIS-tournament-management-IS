@@ -40,6 +40,15 @@
   color: var(--muted);
 }
 
+.form-error {
+  margin: 0;
+  color: #ff9e9e;
+}
+
+.form .check input:checked + .check__box {
+  box-shadow: none;
+}
+
 /******************** Inputs ********************/
 .form-input {
   width: 100%;

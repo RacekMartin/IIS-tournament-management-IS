@@ -1,19 +1,13 @@
 import { useEffect, useState } from "react";
 import type { MembershipState } from "../models/team.js";
-import type { TournamentDetail, TournamentParticipant, TournamentRequestState } from "../models/tournament.js";
+import type {
+    TournamentDetail,
+    TournamentInfoUpdate,
+    TournamentParticipant,
+    TournamentRequestState,
+} from "../models/tournament.js";
 import { useAuth } from "../contexts/AuthContext.js";
 import { getTournamentDetail } from "../services/tournamentApi.js";
-
-type TournamentUpdate = {
-    name?: string;
-    description?: string;
-    startAt?: string;
-    isTeamTournament?: boolean;
-    maxParticipants?: number;
-    teamSize?: number | null;
-    autoApproveOn?: boolean;
-    state?: TournamentDetail["state"];
-};
 
 export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const [isEditPopupVisible, setIsEditPopupVisible] = useState(false);
@@ -145,7 +139,7 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         }
     };
 
-    const handleSaveNewTournamentInfo = async (updates: TournamentUpdate) => {
+    const handleSaveNewTournamentInfo = async (updates: TournamentInfoUpdate) => {
         if (!tournament) return;
 
         await makeProtectedApiRequest(`tournament/${tournament.id}`, {

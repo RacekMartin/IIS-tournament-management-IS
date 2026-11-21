@@ -1,6 +1,15 @@
 export type TournamentState = "CREATED" | "IN_PROGRESS" | "ENDED" | "CANCELLED";
 export type TournamentRequestState = "APPROVED" | "REJECTED" | "UNHANDLED";
 
+export type TournamentInfoUpdate = {
+  name: string;
+  description: string;
+  startAt: string;
+  maxParticipants: number;
+  teamSize?: number;
+  autoApproveOn: boolean;
+};
+
 export type Tournament = {
   id: number;
   name: string;
