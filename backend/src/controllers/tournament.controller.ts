@@ -138,7 +138,7 @@ async function requestJoinUser(req: Request<{ tournamentId: string }>, res: Resp
 
     try {
         await TournamentService.handleRequestJoinUser(validTournamentId, bodyValidationResult.data.userId);
-        return res.status(201).send();
+        return res.status(201).send({ data: null });
     } catch (error) {
         next(error);
     }
@@ -167,6 +167,28 @@ async function requestJoinTeam(req: Request<{ tournamentId: string }>, res: Resp
         return res.status(201).send();
     } catch (error) {
         next(error);
+    }
+}
+
+async function generateTournamentBracket(
+    req: Request<{ tournamentId: string }>,
+    res: Response,
+    next: NextFunction,
+) {
+    const paramsValidationResult = tournamentIdParamsSchema.safeParse(req.params);
+    if (!paramsValidationResult.success) {
+        return res.status(400).json({
+            errors: z.treeifyError(paramsValidationResult.error).properties,
+        });
+    }
+
+    try {
+        const matches = await TournamentService.handleGenerateTournamentBracket(
+            paramsValidationResult.data.tournamentId,
+        );
+        return res.status(201).send({ data: { matches } });
+    } catch (error) {
+        return next(error);
     }
 }
 
@@ -281,6 +303,7 @@ export {
     listUnapprovedParticipants,
     requestJoinUser,
     requestJoinTeam,
+    generateTournamentBracket,
     updateTournament,
     updateTournamentApproval,
     updateTournamentOrganizer,

@@ -4,9 +4,12 @@ import type { TournamentDetail } from "../models/tournament.js";
 const tournamentPath = (tournamentId: number | string) =>
     `tournament/${encodeURIComponent(String(tournamentId))}`;
 
+const checkTournamentIdParam = (tournamentId: number | string) => 
+    String(tournamentId).trim() === "" || String(tournamentId) === "undefined" || String(tournamentId) === "NaN"
+
 
 export async function getTournamentDetail(tournamentId: number | string): Promise<TournamentDetail> {
-    if (String(tournamentId).trim() === "" || String(tournamentId) === "undefined" || String(tournamentId) === "NaN") {
+    if (checkTournamentIdParam(tournamentId)) {
         throw new Error("Tournament ID is missing.");
     }
 

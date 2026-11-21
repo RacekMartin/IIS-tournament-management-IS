@@ -74,6 +74,13 @@ tournamentRouter.post(
     TournamentController.requestJoinTeam
 );
 
+tournamentRouter.post(
+    '/:tournamentId/bracket',
+    authenticationMiddleware,
+    organizerOrHigherPermissionMiddleware,
+    TournamentController.generateTournamentBracket
+);
+
 // Fetch tournament participants (teams or users) based on join request state
 tournamentRouter.patch(
     '/:tournamentId/participants/join-request-state',

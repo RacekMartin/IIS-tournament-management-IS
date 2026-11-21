@@ -57,7 +57,7 @@ async function requestJoinTeam(req: Request, res: Response, next: NextFunction) 
 
     try {
         await TeamService.handleRequestJoinTeam(bodyValidationResult.data.teamId, userId);
-        return res.status(201).send();
+        return res.status(201).send({ data: null });
     } catch (error) {
         return next(error);
     }
@@ -78,7 +78,7 @@ async function leaveTeam(req: Request, res: Response, next: NextFunction) {
 
     try {
         await TeamService.handleLeaveTeam(bodyValidationResult.data.teamId, userId);
-        return res.status(204).send();
+        return res.status(200).send({ data: null });
     } catch (error) {
         return next(error);
     }
