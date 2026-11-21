@@ -7,6 +7,9 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const [tournament, setTournament] = useState<TournamentDetail | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [tournamentJoinSubmitting, setTournamentJoinSubmitting] = useState(false);
+    const [tournamentJoinError, setTournamentJoinError] = useState<string | null>(null);
+    const [tournamentJoinSubmitted, setTournamentJoinSubmitted] = useState(false);
     const [unapprovedState, setUnapprovedState] = useState<{
         tournamentId: number;
         participants: TournamentParticipant[];
@@ -15,6 +18,7 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     } | null>(null);
     const { currentUser, makeProtectedApiRequest } = useAuth();
 
+    // tournament join request
     const handleUpdateJoinRequestStatus = async (
         participantId: number,
         state: TournamentRequestState,
@@ -36,6 +40,7 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
 
         const refreshedTournament = await getTournamentDetail(tournament.id);
         setTournament(refreshedTournament);
+        setTournamentJoinSubmitted(true);
 
         const { participants } = await makeProtectedApiRequest<{
             participants: TournamentParticipant[];
@@ -49,6 +54,35 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         });
     };
 
+    // user clicked on a Join Tournament btn
+    const handleTournamentJoinClickUser = async (userId: number) => {
+        if (!tournament) return;
+
+        setTournamentJoinSubmitting(true);
+        setTournamentJoinError(null);
+
+        try {
+            await makeProtectedApiRequest(`tournament/${tournament.id}/request-join-user`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    userId,
+                }),
+            });
+
+            const refreshedTournament = await getTournamentDetail(tournament.id);
+            setTournament(refreshedTournament);
+        } catch (cause) {
+            setTournamentJoinError(
+                cause instanceof Error ? cause.message : "Unable to join tournament.",
+            );
+        } finally {
+            setTournamentJoinSubmitting(false);
+        }
+    };
+
     useEffect(() => {
         if (!tournamentId) return;
         const validTournamentId = tournamentId;
@@ -59,6 +93,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
             try {
                 setLoading(true);
                 setError(null);
+                setTournamentJoinSubmitted(false);
+                setTournamentJoinError(null);
                 setTournament(null);
                 const result = await getTournamentDetail(validTournamentId);
                 if (!cancelled) setTournament(result);
@@ -77,7 +113,7 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         };
     }, [tournamentId]);
 
-    const canViewUnapprovedParticipants = Boolean(
+    const hasOrganizerRights = Boolean(
         tournament &&
         currentUser &&
         (currentUser.id === tournament.creatorId || currentUser.id === tournament.organizerId),
@@ -85,7 +121,7 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const unapprovedTournamentId = tournament?.id;
 
     useEffect(() => {
-        if (!unapprovedTournamentId || !canViewUnapprovedParticipants) return;
+        if (!unapprovedTournamentId || !hasOrganizerRights) return;
 
         let cancelled = false;
         const validTournamentId = unapprovedTournamentId;
@@ -126,21 +162,26 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         return () => {
             cancelled = true;
         };
-    }, [unapprovedTournamentId, canViewUnapprovedParticipants, makeProtectedApiRequest]);
+    }, [unapprovedTournamentId, hasOrganizerRights, makeProtectedApiRequest]);
 
     const currentUnapprovedState =
-        canViewUnapprovedParticipants && unapprovedState?.tournamentId === tournament?.id
+        hasOrganizerRights && unapprovedState?.tournamentId === tournament?.id
             ? unapprovedState
             : null;
 
     return {
+        currentUser,
         tournament,
         loading: Boolean(tournamentId) && loading,
         error: tournamentId ? error : "Tournament not found.",
-        canViewUnapprovedParticipants,
+        canViewUnapprovedParticipants: hasOrganizerRights,
         unapprovedParticipants: currentUnapprovedState?.participants ?? [],
-        unapprovedParticipantsLoading: currentUnapprovedState?.loading ?? canViewUnapprovedParticipants,
+        unapprovedParticipantsLoading: currentUnapprovedState?.loading ?? hasOrganizerRights,
         unapprovedParticipantsError: currentUnapprovedState?.error ?? null,
         handleUpdateJoinRequestStatus,
+        handleTournamentJoinClickUser,
+        tournamentJoinSubmitting,
+        tournamentJoinError,
+        tournamentJoinSubmitted,
     };
 }

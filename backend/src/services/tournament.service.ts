@@ -12,7 +12,6 @@ import * as TournamentRepository from '../repositories/tournament.repository.js'
 import * as ParticipantRepository from '../repositories/participant.repository.js';
 import * as UserRepository from '../repositories/user.repository.js';
 import * as InboxService from './inbox.service.js';
-import { Prisma } from '../generated/prisma/client.js';
 
 const MINIMUM_TEAM_SIZE = 2;
 
@@ -125,8 +124,9 @@ async function handleRequestJoinUser(tournamentId: number, userId: number) {
         if (!participantReq) {
             throw new ServerError('unable to create participation request');
         }
+        return participantReq;
     } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError &&
+        if (error instanceof PrismaClientKnownRequestError &&
             error.code === "P2002"
         ) {
             throw new ConflictError("already participating in the tournament")
@@ -159,7 +159,7 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
             throw new ServerError('unable to create participation request');
         }
     } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError &&
+        if (error instanceof PrismaClientKnownRequestError &&
             error.code === "P2002"
         ) {
             throw new ConflictError("already participating in the tournament")

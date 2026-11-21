@@ -26,14 +26,19 @@ function formatStatus(status: TournamentState | TournamentRequestState): string 
 export default function TournamentDetailPage() {
   const { tournamentId } = useParams<{ tournamentId: string }>();
   const {
+    currentUser,
     tournament,
     loading,
     error,
-    canViewUnapprovedParticipants,
+    canViewUnapprovedParticipants: hasOrganizerRights,
     unapprovedParticipants,
     unapprovedParticipantsLoading,
     unapprovedParticipantsError,
     handleUpdateJoinRequestStatus,
+    handleTournamentJoinClickUser,
+    tournamentJoinSubmitting,
+    tournamentJoinError,
+    tournamentJoinSubmitted,
   } = useTournamentDetailViewModel(tournamentId);
 
   return (
@@ -67,19 +72,55 @@ export default function TournamentDetailPage() {
         ) : (
           <>
             <div className="tournament-detail__actions" aria-label="Tournament actions">
-              <Button icon={LogIn} className="tournament-detail__join">
-                Join tournament
-              </Button>
-              <Button icon={Play} className="tournament-detail__start">
-                Start tournament
-              </Button>
-              <Button icon={X} className="tournament-detail__cancel">
-                Cancel tournament
-              </Button>
-              <Button icon={GitFork} className="tournament-detail__bracket">
-                Generate bracket
-              </Button>
+              {tournament.isTeamTournament === false && (
+                <Button
+                  icon={LogIn}
+                  className="tournament-detail__join"
+                  disabled={
+                    !currentUser ||
+                    tournamentJoinSubmitting ||
+                    tournamentJoinSubmitted ||
+                    tournament.participants.some(
+                      (participant) => "id" in participant && participant.id === currentUser.id,
+                    )
+                  }
+                  title={!currentUser ? "Sign in to join this tournament" : undefined}
+                  onClick={() => {
+                    if (currentUser) {
+                      void handleTournamentJoinClickUser(currentUser.id);
+                    }
+                  }}
+                >
+                  {tournamentJoinSubmitting
+                    ? "Joining…"
+                    : tournamentJoinSubmitted ||
+                      tournament.participants.some(
+                        (participant) => "id" in participant && participant.id === currentUser?.id,
+                      )
+                      ? "Joined"
+                      : "Join tournament"}
+                </Button>
+              )}
+              {
+                hasOrganizerRights &&
+                <>
+                  <Button icon={Play} className="tournament-detail__start">
+                    Start tournament
+                  </Button>
+                  <Button icon={X} className="tournament-detail__cancel">
+                    Cancel tournament
+                  </Button>
+                  <Button icon={GitFork} className="tournament-detail__bracket">
+                    Generate bracket
+                  </Button>
+                </>
+              }
             </div>
+            {tournamentJoinError && (
+              <p className="tournament-detail__join-error" role="alert">
+                {tournamentJoinError}
+              </p>
+            )}
 
             <section className="tournament-detail__summary" aria-label="Tournament overview">
               <div className="tournament-detail__intro">
@@ -154,7 +195,7 @@ export default function TournamentDetailPage() {
                 teamSizeLimit={tournament.isTeamTournament ? tournament.teamSize : null}
               />
 
-              {canViewUnapprovedParticipants && (
+              {hasOrganizerRights && (
                 <div className="tournament-participants__section">
                   <h3 className="tournament-participants__section-title">
                     Unapproved participants

@@ -81,6 +81,12 @@
   box-shadow: 0 0 16px rgba(255, 104, 168, .16);
 }
 
+.tournament-detail__join-error {
+  margin: -12px 0 0;
+  color: #ff9bc2;
+  font-size: 14px;
+}
+
 .tournament-detail__summary,
 .tournament-panel {
   background: var(--primary-dark);

@@ -138,7 +138,7 @@ async function requestJoinUser(req: Request<{ tournamentId: string }>, res: Resp
 
     try {
         await TournamentService.handleRequestJoinUser(validTournamentId, bodyValidationResult.data.userId);
-        return res.status(201).send();
+        return res.status(201).send({ data: null });
     } catch (error) {
         next(error);
     }
