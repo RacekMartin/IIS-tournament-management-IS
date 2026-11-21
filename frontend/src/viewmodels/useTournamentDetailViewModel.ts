@@ -10,6 +10,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const [tournamentJoinSubmitting, setTournamentJoinSubmitting] = useState(false);
     const [tournamentJoinError, setTournamentJoinError] = useState<string | null>(null);
     const [tournamentJoinSubmitted, setTournamentJoinSubmitted] = useState(false);
+    const [tournamentStateSubmitting, setTournamentStateSubmitting] = useState(false);
+    const [tournamentStateError, setTournamentStateError] = useState<string | null>(null);
     const [unapprovedState, setUnapprovedState] = useState<{
         tournamentId: number;
         participants: TournamentParticipant[];
@@ -55,8 +57,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     };
 
     // user clicked on a Join Tournament btn
-    const handleTournamentJoinClickUser = async (userId: number) => {
-        if (!tournament) return;
+    const handleTournamentJoinClickUser = async (userId: number | undefined) => {
+        if (!tournament || !userId) return;
 
         setTournamentJoinSubmitting(true);
         setTournamentJoinError(null);
@@ -83,6 +85,34 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         }
     };
 
+    const handleTournamentStateUpdate = async (state: TournamentDetail["state"]) => {
+        if (!tournament) return;
+
+        setTournamentStateSubmitting(true);
+        setTournamentStateError(null);
+
+        try {
+            await makeProtectedApiRequest(`tournament/${tournament.id}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    state,
+                }),
+            });
+
+            const refreshedTournament = await getTournamentDetail(tournament.id);
+            setTournament(refreshedTournament);
+        } catch (cause) {
+            setTournamentStateError(
+                cause instanceof Error ? cause.message : "Unable to update tournament status.",
+            );
+        } finally {
+            setTournamentStateSubmitting(false);
+        }
+    };
+
     useEffect(() => {
         if (!tournamentId) return;
         const validTournamentId = tournamentId;
@@ -95,6 +125,7 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
                 setError(null);
                 setTournamentJoinSubmitted(false);
                 setTournamentJoinError(null);
+                setTournamentStateError(null);
                 setTournament(null);
                 const result = await getTournamentDetail(validTournamentId);
                 if (!cancelled) setTournament(result);
@@ -183,5 +214,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         tournamentJoinSubmitting,
         tournamentJoinError,
         tournamentJoinSubmitted,
+        handleTournamentStateUpdate,
+        tournamentStateSubmitting,
+        tournamentStateError,
     };
 }

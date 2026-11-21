@@ -90,6 +90,7 @@ async function update(tournamentId: number, data: TournamentUpdateInput) {
         }),
         ...(data.teamSize !== undefined && { teamSize: data.teamSize }),
         ...(data.autoApproveOn !== undefined && { autoApproveOn: data.autoApproveOn }),
+        ...(data.state !== undefined && { state: data.state }),
     } satisfies Prisma.TournamentUpdateInput;
 
     const tournament = await db.tournament.update({

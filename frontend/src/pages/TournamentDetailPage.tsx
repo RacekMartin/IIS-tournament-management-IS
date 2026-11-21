@@ -39,6 +39,9 @@ export default function TournamentDetailPage() {
     tournamentJoinSubmitting,
     tournamentJoinError,
     tournamentJoinSubmitted,
+    handleTournamentStateUpdate,
+    tournamentStateSubmitting,
+    tournamentStateError,
   } = useTournamentDetailViewModel(tournamentId);
 
   return (
@@ -72,42 +75,58 @@ export default function TournamentDetailPage() {
         ) : (
           <>
             <div className="tournament-detail__actions" aria-label="Tournament actions">
-              {tournament.isTeamTournament === false && (
-                <Button
-                  icon={LogIn}
-                  className="tournament-detail__join"
-                  disabled={
-                    !currentUser ||
-                    tournamentJoinSubmitting ||
-                    tournamentJoinSubmitted ||
-                    tournament.participants.some(
-                      (participant) => "id" in participant && participant.id === currentUser.id,
-                    )
-                  }
-                  title={!currentUser ? "Sign in to join this tournament" : undefined}
-                  onClick={() => {
-                    if (currentUser) {
-                      void handleTournamentJoinClickUser(currentUser.id);
-                    }
-                  }}
-                >
-                  {tournamentJoinSubmitting
-                    ? "Joining…"
-                    : tournamentJoinSubmitted ||
+              <Button
+                icon={LogIn}
+                className="tournament-detail__join"
+                disabled={
+                  !currentUser ||
+                  tournamentJoinSubmitting ||
+                  (tournament.isTeamTournament === false &&
+                    (tournamentJoinSubmitted ||
                       tournament.participants.some(
-                        (participant) => "id" in participant && participant.id === currentUser?.id,
-                      )
-                      ? "Joined"
-                      : "Join tournament"}
-                </Button>
-              )}
+                        (participant) =>
+                          "id" in participant && participant.id === currentUser.id,
+                      ))) ||
+                  tournament.maxParticipants === tournament.participants.length
+                }
+                title={!currentUser ? "Sign in to join this tournament" : undefined}
+                onClick={() => {
+                  if (tournament.isTeamTournament === false) {
+                    void handleTournamentJoinClickUser(currentUser?.id);
+                  }
+                }}
+              >
+                {tournament.isTeamTournament === false && tournamentJoinSubmitting
+                  ? "Joining…"
+                  : tournament.isTeamTournament === false &&
+                      (tournamentJoinSubmitted ||
+                        tournament.participants.some(
+                          (participant) =>
+                            "id" in participant && participant.id === currentUser?.id,
+                        ))
+                    ? "Joined"
+                    : "Join tournament"}
+              </Button>
               {
                 hasOrganizerRights &&
                 <>
-                  <Button icon={Play} className="tournament-detail__start">
-                    Start tournament
+                  <Button
+                    icon={Play}
+                    className="tournament-detail__start"
+                    disabled={
+                      tournamentStateSubmitting ||
+                      tournament.state !== "CREATED"
+                    }
+                    onClick={() => void handleTournamentStateUpdate("IN_PROGRESS")}
+                  >
+                    {tournamentStateSubmitting ? "Updating…" : "Start tournament"}
                   </Button>
-                  <Button icon={X} className="tournament-detail__cancel">
+                  <Button
+                    icon={X}
+                    className="tournament-detail__cancel"
+                    disabled={tournamentStateSubmitting || tournament.state === "CANCELLED"}
+                    onClick={() => void handleTournamentStateUpdate("CANCELLED")}
+                  >
                     Cancel tournament
                   </Button>
                   <Button icon={GitFork} className="tournament-detail__bracket">
@@ -119,6 +138,11 @@ export default function TournamentDetailPage() {
             {tournamentJoinError && (
               <p className="tournament-detail__join-error" role="alert">
                 {tournamentJoinError}
+              </p>
+            )}
+            {tournamentStateError && (
+              <p className="tournament-detail__join-error" role="alert">
+                {tournamentStateError}
               </p>
             )}
 
