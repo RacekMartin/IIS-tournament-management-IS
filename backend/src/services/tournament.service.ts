@@ -216,10 +216,11 @@ async function handleUpdateTournamentApproval(tournamentId: number, permissionRe
 }
 
 async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId: number | null) {
-    if (await TournamentRepository.getTournamentOrganizerId(tournamentId) !== null &&
-        organizerId !== null
-    ) {
-        throw new ConflictError('organizer already assigned');
+    const tournament = await TournamentRepository.getTournamentOrganizerId(tournamentId);
+    if (!tournament) throw new NotFoundError("tournament not found");
+
+    if (tournament.organizerId !== null && organizerId !== null) {
+        throw new ConflictError("organizer already assigned");
     }
 
     return TournamentRepository.updateOrganizer(tournamentId, organizerId);

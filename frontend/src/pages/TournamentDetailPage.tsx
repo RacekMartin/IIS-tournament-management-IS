@@ -34,7 +34,16 @@ export default function TournamentDetailPage() {
     isEditPopupVisible,
     setIsEditPopupVisible,
     isAssignOrganizerPopupVisible,
-    setIsAssignOrganizerPopupVisible,
+    handleOpenAssignOrganizer,
+    handleCloseAssignOrganizer,
+    organizerSearch,
+    organizerSearchResults,
+    selectedOrganizer,
+    organizerSearchLoading,
+    organizerSubmitting,
+    organizerError,
+    handleOrganizerSearchChange,
+    handleSelectOrganizer,
     loading,
     error,
     canViewUnapprovedParticipants: hasOrganizerRights,
@@ -50,6 +59,7 @@ export default function TournamentDetailPage() {
     tournamentStateSubmitting,
     tournamentStateError,
     handleSaveNewTournamentInfo,
+    handlePromoteUserToOrganizer,
     bracketGenerationSubmitting,
     bracketGenerationError,
     handleGenerateTournamentBracket,
@@ -119,11 +129,11 @@ export default function TournamentDetailPage() {
                 {tournament.isTeamTournament === false && tournamentJoinSubmitting
                   ? "Joining…"
                   : tournament.isTeamTournament === false &&
-                      (tournamentJoinSubmitted ||
-                        tournament.participants.some(
-                          (participant) =>
-                            "id" in participant && participant.id === currentUser?.id,
-                        ))
+                    (tournamentJoinSubmitted ||
+                      tournament.participants.some(
+                        (participant) =>
+                          "id" in participant && participant.id === currentUser?.id,
+                      ))
                     ? "Joined"
                     : "Join tournament"}
               </Button>
@@ -140,7 +150,7 @@ export default function TournamentDetailPage() {
                 <Button
                   icon={UserPlus}
                   aria-expanded={isAssignOrganizerPopupVisible}
-                  onClick={() => setIsAssignOrganizerPopupVisible(true)}
+                  onClick={handleOpenAssignOrganizer}
                 >
                   Assign organizer
                 </Button>
@@ -166,14 +176,16 @@ export default function TournamentDetailPage() {
                   >
                     Cancel tournament
                   </Button>
-                  <Button
-                    icon={GitFork}
-                    className="tournament-detail__bracket"
-                    disabled={bracketGenerationSubmitting}
-                    onClick={() => void handleGenerateTournamentBracket()}
-                  >
-                    {bracketGenerationSubmitting ? "Generating…" : "Generate bracket"}
-                  </Button>
+                  {
+                    tournament.state === "CREATED" && <Button
+                      icon={GitFork}
+                      className="tournament-detail__bracket"
+                      disabled={bracketGenerationSubmitting}
+                      onClick={() => void handleGenerateTournamentBracket()}
+                    >
+                      {bracketGenerationSubmitting ? "Generating…" : "Generate bracket"}
+                    </Button>
+                  }
                 </>
               )}
             </div>
@@ -328,7 +340,18 @@ export default function TournamentDetailPage() {
         tournament &&
         (currentUser.isAdmin || currentUser.id === tournament.creatorId) &&
         isAssignOrganizerPopupVisible && (
-          <AssignOrganizerForm onClose={() => setIsAssignOrganizerPopupVisible(false)} />
+          <AssignOrganizerForm
+            onClose={handleCloseAssignOrganizer}
+            search={organizerSearch}
+            searchResults={organizerSearchResults}
+            selectedOrganizer={selectedOrganizer}
+            searchLoading={organizerSearchLoading}
+            submitting={organizerSubmitting}
+            error={organizerError}
+            onSearchChange={handleOrganizerSearchChange}
+            onSelectOrganizer={handleSelectOrganizer}
+            onAssign={handlePromoteUserToOrganizer}
+          />
         )}
     </>
   );

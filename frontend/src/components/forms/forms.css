@@ -115,3 +115,9 @@
   max-height: none;
   overflow-y: visible;
 }
+
+.organizer-search__user-id {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
