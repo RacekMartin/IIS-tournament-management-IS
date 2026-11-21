@@ -53,6 +53,7 @@ export default function TournamentsPage() {
                     tournament={tournament}
                     onOpen={() => navigate("/tournaments/" + tournament.id)}
                     onGrantPermission={() => void vm.grantPermission(tournament.id)}
+                    onDeclinePermission={() => void vm.declinePermission(tournament.id)}
                   />
                 ))}
               </div>

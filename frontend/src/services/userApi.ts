@@ -44,9 +44,18 @@ export function deleteUser(userId: number): Promise<User> {
   });
 }
 
-// GET /users?search=...
-export function listUsers(search: string): Promise<User[]> {
-  const text = search.trim();
-  const path = text === "" ? "users" : "users?search=" + encodeURIComponent(text);
+// GET /users?search=...&role=...
+export function listUsers(search: string, role: string): Promise<User[]> {
+  const params = new URLSearchParams();
+  if (search.trim() !== "") {
+    params.set("search", search.trim());
+  }
+  if (role !== "") {
+    params.set("role", role);
+  }
+
+  const query = params.toString();
+  const path = query === "" ? "users" : "users?" + query;
+
   return makeApiRequest<User[]>(path);
 }

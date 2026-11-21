@@ -31,7 +31,7 @@
 
 /* .search is specified in pages.css */
 .tournament-filters .btn {
-  margin-top: 4px;
+  margin-top: 2px;
   background: var(--primary-dark);
   padding: 21px;
   padding-right: 42px;
@@ -39,6 +39,16 @@
 
 .tournament-filters .btn:hover{
   transform: scale(1.04);
+}
+
+/* Asmin's Grant and Decline buttons */
+.tournament-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tournament-actions .btn {
+  white-space: nowrap;
 }
 
 .tournament-row .btn:hover {
@@ -133,5 +143,10 @@
 
   .tournament-status {
     display: none;
+  }
+
+  .tournament-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
   }
 }

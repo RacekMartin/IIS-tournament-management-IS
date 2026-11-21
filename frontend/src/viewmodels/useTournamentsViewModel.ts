@@ -87,18 +87,27 @@ export function useTournamentsViewModel() {
   }, [isAdmin, reloadCounter, makeProtectedApiRequest]);
 
   // PATCH tournment/:id/approval
-  async function grantPermission(tournamentId: number) {
+  // Grant and Decline differ only in the state sent to BE
+  async function updateApproval(tournamentId: number, state: "APPROVED" | "REJECTED") {
     setPendingError(null);
     try {
       await makeProtectedApiRequest("tournament/" + tournamentId + "/approval", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ permissionRequestState: "APPROVED" }),
+        body: JSON.stringify({ permissionRequestState: state }),
       });
       setReloadCounter(reloadCounter + 1);
     } catch (err) {
       setPendingError(err instanceof Error ? err.message : "Something went wrong");
     }
+  }
+
+  function grantPermission(tournamentId: number) {
+    return updateApproval(tournamentId, "APPROVED");
+  }
+
+  function declinePermission(tournamentId: number) {
+    return updateApproval(tournamentId, "REJECTED");
   }
 
   return {
@@ -112,5 +121,6 @@ export function useTournamentsViewModel() {
     pendingTournaments: isAdmin ? pendingTournaments : [],
     pendingError,
     grantPermission,
+    declinePermission,
   };
 }

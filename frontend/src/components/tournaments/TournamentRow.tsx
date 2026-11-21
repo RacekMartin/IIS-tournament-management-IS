@@ -8,6 +8,8 @@ type TournamentRowProps = {
   onOpen: () => void;
   // "Grant perm" button is shown only for the admin
   onGrantPermission?: () => void;
+  // "Decline" button is shown only for the admin
+  onDeclinePermission?: () => void;
 };
 
 // Each state of tournament is represented by different icons from lucide-react library
@@ -59,7 +61,7 @@ function statusText(tournament: Tournament): string {
   return "cancelled";
 }
 
-export default function TournamentRow({ tournament, onOpen, onGrantPermission }: TournamentRowProps) {
+export default function TournamentRow({ tournament, onOpen, onGrantPermission, onDeclinePermission }: TournamentRowProps) {
   return (
     <div className="tournament-row" onClick={onOpen}>
       <StateIcon state={tournament.state} />
@@ -78,12 +80,19 @@ export default function TournamentRow({ tournament, onOpen, onGrantPermission }:
         {tournament.isTeamTournament ? <Users size={20} /> : <User size={20} />}
       </span>
 
-      {onGrantPermission && (
-        // the click on the button must not open the detail of the tournament
-        <span onClick={(event) => event.stopPropagation()}>
-          <Button size="sm" onClick={onGrantPermission}>
-            Grant perm
-          </Button>
+      {(onGrantPermission || onDeclinePermission) && (
+        // the click on the buttons must not open the detail of the tournament
+        <span className="tournament-actions" onClick={(event) => event.stopPropagation()}>
+          {onGrantPermission && (
+            <Button size="sm" onClick={onGrantPermission}>
+              Grant perm
+            </Button>
+          )}
+          {onDeclinePermission && (
+            <Button size="sm" onClick={onDeclinePermission}>
+              Decline
+            </Button>
+          )}
         </span>
       )}
     </div>
