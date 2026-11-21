@@ -43,3 +43,10 @@ export function deleteUser(userId: number): Promise<User> {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+// GET /users?search=...
+export function listUsers(search: string): Promise<User[]> {
+  const text = search.trim();
+  const path = text === "" ? "users" : "users?search=" + encodeURIComponent(text);
+  return makeApiRequest<User[]>(path);
+}
