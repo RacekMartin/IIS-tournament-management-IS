@@ -1,6 +1,6 @@
 import { db } from "../../prisma/db.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import type { UserUpdateInput } from "../validators/user.validator.js";
+import type { UserListQuery, UserUpdateInput } from "../validators/user.validator.js";
 
 export interface UserCreateData {
     firstName: string,
@@ -40,16 +40,23 @@ async function create(data: UserCreateData) {
     return user;
 }
 
-async function listActiveUsers(search?: string) {
+async function listActiveUsers(filter: UserListQuery) {
     const where: Prisma.UserWhereInput = {
         isDeleted: false,
     };
 
-    if (search) {
+    if (filter.search) {
         where.OR = [
-            { firstName: { contains: search, mode: "insensitive" } },
-            { lastName: { contains: search, mode: "insensitive" } },
+            { firstName: { contains: filter.search, mode: "insensitive" } },
+            { lastName: { contains: filter.search, mode: "insensitive" } },
         ];
+    }
+
+    if (filter.role === "ADMIN") {
+        where.isAdmin = true;
+    }
+    if (filter.role === "USER") {
+        where.isAdmin = false;
     }
 
     return db.user.findMany({

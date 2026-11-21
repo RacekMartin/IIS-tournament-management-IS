@@ -13,6 +13,8 @@ export const userUpdateBodySchema = z.object({
 
 export const userListQuerySchema = z.object({
     search: z.string().trim().max(100).optional(),
+    role: z.enum(["ADMIN", "USER"]).optional(),
 });
 
 export type UserUpdateInput = z.infer<typeof userUpdateBodySchema>;
+export type UserListQuery = z.infer<typeof userListQuerySchema>;

@@ -11,6 +11,8 @@ import {
 
 const userRouter = Router();
 
+// LUsers lists with possible filters in query
+// Requires no middleware - the list is available to unregisterred user
 userRouter.get(
     "/",
     UserController.listUsers,
