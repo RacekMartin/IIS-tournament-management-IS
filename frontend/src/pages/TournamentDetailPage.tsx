@@ -1,7 +1,8 @@
-import { ArrowLeft, CalendarDays, GitFork, LogIn, Pencil, Play, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, GitFork, LogIn, Pencil, Play, UserPlus, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
+import AssignOrganizerForm from "../components/tournament/AssignOrganizerForm.js";
 import EditTournamentForm from "../components/tournament/EditTournamentForm.js";
 import TournamentBracket from "../components/tournament/TournamentBracket.js";
 import UnapprovedParticipantsList from "../components/tournament/UnapprovedParticipantsList.js";
@@ -32,6 +33,8 @@ export default function TournamentDetailPage() {
     tournament,
     isEditPopupVisible,
     setIsEditPopupVisible,
+    isAssignOrganizerPopupVisible,
+    setIsAssignOrganizerPopupVisible,
     loading,
     error,
     canViewUnapprovedParticipants: hasOrganizerRights,
@@ -124,16 +127,26 @@ export default function TournamentDetailPage() {
                     ? "Joined"
                     : "Join tournament"}
               </Button>
-              {
-                hasOrganizerRights &&
+              {hasOrganizerRights && (
+                <Button
+                  icon={Pencil}
+                  aria-expanded={isEditPopupVisible}
+                  onClick={() => setIsEditPopupVisible(true)}
+                >
+                  Edit tournament
+                </Button>
+              )}
+              {(currentUser?.isAdmin || currentUser?.id === tournament.creatorId) && (
+                <Button
+                  icon={UserPlus}
+                  aria-expanded={isAssignOrganizerPopupVisible}
+                  onClick={() => setIsAssignOrganizerPopupVisible(true)}
+                >
+                  Assign organizer
+                </Button>
+              )}
+              {hasOrganizerRights && (
                 <>
-                  <Button
-                    icon={Pencil}
-                    aria-expanded={isEditPopupVisible}
-                    onClick={() => setIsEditPopupVisible(true)}
-                  >
-                    Edit tournament
-                  </Button>
                   <Button
                     icon={Play}
                     className="tournament-detail__start"
@@ -162,7 +175,7 @@ export default function TournamentDetailPage() {
                     {bracketGenerationSubmitting ? "Generating…" : "Generate bracket"}
                   </Button>
                 </>
-              }
+              )}
             </div>
             {tournamentJoinError && (
               <p className="tournament-detail__join-error" role="alert">
@@ -311,6 +324,12 @@ export default function TournamentDetailPage() {
           onSave={handleSaveNewTournamentInfo}
         />
       )}
+      {currentUser &&
+        tournament &&
+        (currentUser.isAdmin || currentUser.id === tournament.creatorId) &&
+        isAssignOrganizerPopupVisible && (
+          <AssignOrganizerForm onClose={() => setIsAssignOrganizerPopupVisible(false)} />
+        )}
     </>
   );
 }

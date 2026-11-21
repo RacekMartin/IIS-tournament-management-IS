@@ -11,6 +11,7 @@ import { getTournamentDetail } from "../services/tournamentApi.js";
 
 export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const [isEditPopupVisible, setIsEditPopupVisible] = useState(false);
+    const [isAssignOrganizerPopupVisible, setIsAssignOrganizerPopupVisible] = useState(false);
     const [tournament, setTournament] = useState<TournamentDetail | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -406,6 +407,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         tournament,
         isEditPopupVisible,
         setIsEditPopupVisible,
+        isAssignOrganizerPopupVisible,
+        setIsAssignOrganizerPopupVisible,
         loading: Boolean(tournamentId) && loading,
         error: tournamentId ? error : "Tournament not found.",
         canViewUnapprovedParticipants: hasOrganizerRights,
