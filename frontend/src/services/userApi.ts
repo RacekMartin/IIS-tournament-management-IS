@@ -43,3 +43,19 @@ export function deleteUser(userId: number): Promise<User> {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+// GET /users?search=...&role=...
+export function listUsers(search: string, role: string): Promise<User[]> {
+  const params = new URLSearchParams();
+  if (search.trim() !== "") {
+    params.set("search", search.trim());
+  }
+  if (role !== "") {
+    params.set("role", role);
+  }
+
+  const query = params.toString();
+  const path = query === "" ? "users" : "users?" + query;
+
+  return makeApiRequest<User[]>(path);
+}

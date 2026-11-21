@@ -1,7 +1,9 @@
-import { ArrowLeft, CalendarDays, GitFork, LogIn, Play, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, GitFork, LogIn, Pencil, Play, UserPlus, X } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
+import AssignOrganizerForm from "../components/tournament/AssignOrganizerForm.js";
+import EditTournamentForm from "../components/tournament/EditTournamentForm.js";
 import TournamentBracket from "../components/tournament/TournamentBracket.js";
 import UnapprovedParticipantsList from "../components/tournament/UnapprovedParticipantsList.js";
 import { Button } from "../components/ui.js";
@@ -29,6 +31,19 @@ export default function TournamentDetailPage() {
   const {
     currentUser,
     tournament,
+    isEditPopupVisible,
+    setIsEditPopupVisible,
+    isAssignOrganizerPopupVisible,
+    handleOpenAssignOrganizer,
+    handleCloseAssignOrganizer,
+    organizerSearch,
+    organizerSearchResults,
+    selectedOrganizer,
+    organizerSearchLoading,
+    organizerSubmitting,
+    organizerError,
+    handleOrganizerSearchChange,
+    handleSelectOrganizer,
     loading,
     error,
     canViewUnapprovedParticipants: hasOrganizerRights,
@@ -43,6 +58,8 @@ export default function TournamentDetailPage() {
     handleTournamentStateUpdate,
     tournamentStateSubmitting,
     tournamentStateError,
+    handleSaveNewTournamentInfo,
+    handlePromoteUserToOrganizer,
     bracketGenerationSubmitting,
     bracketGenerationError,
     handleGenerateTournamentBracket,
@@ -112,16 +129,33 @@ export default function TournamentDetailPage() {
                 {tournament.isTeamTournament === false && tournamentJoinSubmitting
                   ? "Joining…"
                   : tournament.isTeamTournament === false &&
-                      (tournamentJoinSubmitted ||
-                        tournament.participants.some(
-                          (participant) =>
-                            "id" in participant && participant.id === currentUser?.id,
-                        ))
+                    (tournamentJoinSubmitted ||
+                      tournament.participants.some(
+                        (participant) =>
+                          "id" in participant && participant.id === currentUser?.id,
+                      ))
                     ? "Joined"
                     : "Join tournament"}
               </Button>
-              {
-                hasOrganizerRights &&
+              {hasOrganizerRights && (
+                <Button
+                  icon={Pencil}
+                  aria-expanded={isEditPopupVisible}
+                  onClick={() => setIsEditPopupVisible(true)}
+                >
+                  Edit tournament
+                </Button>
+              )}
+              {(currentUser?.isAdmin || currentUser?.id === tournament.creatorId) && (
+                <Button
+                  icon={UserPlus}
+                  aria-expanded={isAssignOrganizerPopupVisible}
+                  onClick={handleOpenAssignOrganizer}
+                >
+                  Assign organizer
+                </Button>
+              )}
+              {hasOrganizerRights && (
                 <>
                   <Button
                     icon={Play}
@@ -142,16 +176,18 @@ export default function TournamentDetailPage() {
                   >
                     Cancel tournament
                   </Button>
-                  <Button
-                    icon={GitFork}
-                    className="tournament-detail__bracket"
-                    disabled={bracketGenerationSubmitting}
-                    onClick={() => void handleGenerateTournamentBracket()}
-                  >
-                    {bracketGenerationSubmitting ? "Generating…" : "Generate bracket"}
-                  </Button>
+                  {
+                    tournament.state === "CREATED" && <Button
+                      icon={GitFork}
+                      className="tournament-detail__bracket"
+                      disabled={bracketGenerationSubmitting}
+                      onClick={() => void handleGenerateTournamentBracket()}
+                    >
+                      {bracketGenerationSubmitting ? "Generating…" : "Generate bracket"}
+                    </Button>
+                  }
                 </>
-              }
+              )}
             </div>
             {tournamentJoinError && (
               <p className="tournament-detail__join-error" role="alert">
@@ -293,6 +329,30 @@ export default function TournamentDetailPage() {
           </>
         )}
       </div>
+      {hasOrganizerRights && tournament && isEditPopupVisible && (
+        <EditTournamentForm
+          tournament={tournament}
+          onClose={() => setIsEditPopupVisible(false)}
+          onSave={handleSaveNewTournamentInfo}
+        />
+      )}
+      {currentUser &&
+        tournament &&
+        (currentUser.isAdmin || currentUser.id === tournament.creatorId) &&
+        isAssignOrganizerPopupVisible && (
+          <AssignOrganizerForm
+            onClose={handleCloseAssignOrganizer}
+            search={organizerSearch}
+            searchResults={organizerSearchResults}
+            selectedOrganizer={selectedOrganizer}
+            searchLoading={organizerSearchLoading}
+            submitting={organizerSubmitting}
+            error={organizerError}
+            onSearchChange={handleOrganizerSearchChange}
+            onSelectOrganizer={handleSelectOrganizer}
+            onAssign={handlePromoteUserToOrganizer}
+          />
+        )}
     </>
   );
 }

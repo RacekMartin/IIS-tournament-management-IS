@@ -337,9 +337,7 @@
 }
 
 .tournament-bracket__round-title {
-  margin: 0 0 12px;
-  color: var(--accent-cool);
-  font: 600 16px var(--font-head);
+  display: none;
 }
 
 .tournament-bracket__matches {

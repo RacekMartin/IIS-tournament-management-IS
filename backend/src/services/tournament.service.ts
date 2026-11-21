@@ -174,17 +174,20 @@ async function handleGenerateTournamentBracket(tournamentId: number) {
 }
 
 async function handleUpdateTournament(tournamentId: number, dataToUpdate: TournamentUpdateInput) {
-    // if the user decides to change tournament type to team tournament team size needs to be provided as well
-    // and has to be greater than MINIMUM_TEAM_SIZE
-    if (dataToUpdate.isTeamTournament !== undefined && dataToUpdate.isTeamTournament === true) {
-        if (!dataToUpdate.teamSize) {
-            throw new ValidationError('team tournaments need to have team size specified');
+    if (dataToUpdate.teamSize !== undefined) {
+        const tournament = await TournamentRepository.getTournamentJoinInfo(tournamentId);
+        if (!tournament) {
+            throw new NotFoundError('tournament not found');
         }
-        if (dataToUpdate.teamSize < MINIMUM_TEAM_SIZE) {
-            throw new ValidationError(`team size has to be atleast ${MINIMUM_TEAM_SIZE}`);
-        }
-    } else if (dataToUpdate.isTeamTournament !== undefined && dataToUpdate.isTeamTournament === false) {
-        if (dataToUpdate.teamSize !== null) {
+
+        if (tournament.isTeamTournament) {
+            if (dataToUpdate.teamSize === null) {
+                throw new ValidationError('team tournaments need to have team size specified');
+            }
+            if (dataToUpdate.teamSize < MINIMUM_TEAM_SIZE) {
+                throw new ValidationError(`team size has to be atleast ${MINIMUM_TEAM_SIZE}`);
+            }
+        } else if (dataToUpdate.teamSize !== null) {
             throw new ValidationError('user tournaments cannot have a team size specified');
         }
     }
@@ -213,6 +216,13 @@ async function handleUpdateTournamentApproval(tournamentId: number, permissionRe
 }
 
 async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId: number | null) {
+    const tournament = await TournamentRepository.getTournamentOrganizerId(tournamentId);
+    if (!tournament) throw new NotFoundError("tournament not found");
+
+    if (tournament.organizerId !== null && organizerId !== null) {
+        throw new ConflictError("organizer already assigned");
+    }
+
     return TournamentRepository.updateOrganizer(tournamentId, organizerId);
 }
 

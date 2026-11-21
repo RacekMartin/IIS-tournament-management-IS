@@ -2,10 +2,10 @@ import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
 import { ConflictError, NotFoundError, ServerError } from "../errors/errors.js";
 import * as UserRepository from "../repositories/user.repository.js";
 import * as InboxService from "./inbox.service.js";
-import type { UserUpdateInput } from "../validators/user.validator.js";
+import type { UserListQuery ,UserUpdateInput } from "../validators/user.validator.js";
 
-async function handleListActiveUsers(search?: string) {
-    return UserRepository.listActiveUsers(search);
+async function handleListActiveUsers(query: UserListQuery) {
+    return UserRepository.listActiveUsers(query);
 }
 
 async function handleGetUser(id: number) {

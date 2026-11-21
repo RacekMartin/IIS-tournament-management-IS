@@ -82,9 +82,6 @@ async function update(tournamentId: number, data: TournamentUpdateInput) {
         ...(data.name !== undefined && { name: data.name }),
         ...(data.description !== undefined && { description: data.description }),
         ...(data.startAt !== undefined && { startAt: data.startAt }),
-        ...(data.isTeamTournament !== undefined && {
-            isTeamTournament: data.isTeamTournament,
-        }),
         ...(data.maxParticipants !== undefined && {
             maxParticipants: data.maxParticipants,
         }),
@@ -496,6 +493,19 @@ async function getTournamentJoinInfo(tournamentId: number) {
     return tournament;
 }
 
+async function getTournamentOrganizerId(tournamentId: number) {
+    const organizerId = await db.tournament.findFirst({
+        where: {
+            id: tournamentId
+        },
+        select: {
+            organizerId: true
+        }
+    });
+
+    return organizerId;
+}
+
 export {
     create,
     update,
@@ -510,4 +520,5 @@ export {
     createTeamParticipantionRequest,
     getTournamentAccess,
     generateBracket,
+    getTournamentOrganizerId
 };

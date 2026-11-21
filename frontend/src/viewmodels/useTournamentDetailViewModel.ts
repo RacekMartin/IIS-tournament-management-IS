@@ -1,10 +1,25 @@
 import { useEffect, useState } from "react";
 import type { MembershipState } from "../models/team.js";
-import type { TournamentDetail, TournamentParticipant, TournamentRequestState } from "../models/tournament.js";
+import type {
+    TournamentDetail,
+    TournamentInfoUpdate,
+    TournamentParticipant,
+    TournamentRequestState,
+} from "../models/tournament.js";
+import type { User } from "../models/user.js";
 import { useAuth } from "../contexts/AuthContext.js";
 import { getTournamentDetail } from "../services/tournamentApi.js";
+import { listUsers } from "../services/userApi.js";
 
 export function useTournamentDetailViewModel(tournamentId: string | undefined) {
+    const [isEditPopupVisible, setIsEditPopupVisible] = useState(false);
+    const [isAssignOrganizerPopupVisible, setIsAssignOrganizerPopupVisible] = useState(false);
+    const [organizerSearch, setOrganizerSearch] = useState("");
+    const [organizerSearchResults, setOrganizerSearchResults] = useState<User[]>([]);
+    const [selectedOrganizer, setSelectedOrganizer] = useState<User | null>(null);
+    const [organizerSearchLoading, setOrganizerSearchLoading] = useState(false);
+    const [organizerSubmitting, setOrganizerSubmitting] = useState(false);
+    const [organizerError, setOrganizerError] = useState<string | null>(null);
     const [tournament, setTournament] = useState<TournamentDetail | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -39,6 +54,70 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         currentUser && tournament?.isTeamTournament
             ? `${tournament.id}:${currentUser.id}:${teamIdsKey}`
             : null;
+
+    useEffect(() => {
+        const trimmedSearch = organizerSearch.trim();
+        if (!trimmedSearch) return;
+
+        const [firstTerm, ...searchTerms] = trimmedSearch.toLowerCase().split(/\s+/);
+        if (!firstTerm) return;
+
+        let cancelled = false;
+        const timeoutId = window.setTimeout(() => {
+            void listUsers(firstTerm, "")
+                .then((results) => {
+                    if (cancelled) return;
+                    const terms = [firstTerm, ...searchTerms];
+                    setOrganizerSearchResults(
+                        results
+                            .filter((user) => {
+                                const fullName = `${user.firstName} ${user.lastName}`.trim().toLowerCase();
+                                return terms.every((term) => fullName.includes(term));
+                            })
+                            .slice(0, 10),
+                    );
+                })
+                .catch((cause: unknown) => {
+                    if (!cancelled) {
+                        setOrganizerSearchResults([]);
+                        setOrganizerError(
+                            cause instanceof Error ? cause.message : "Unable to search users.",
+                        );
+                    }
+                })
+                .finally(() => {
+                    if (!cancelled) setOrganizerSearchLoading(false);
+                });
+        }, 250);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timeoutId);
+        };
+    }, [organizerSearch]);
+
+    const handleOrganizerSearchChange = (search: string) => {
+        setOrganizerSearch(search);
+        setOrganizerSearchResults([]);
+        setSelectedOrganizer(null);
+        setOrganizerError(null);
+        setOrganizerSearchLoading(Boolean(search.trim()));
+    };
+
+    const handleSelectOrganizer = (userId: number) => {
+        const user = organizerSearchResults.find((result) => result.id === userId);
+        if (user) setSelectedOrganizer(user);
+    };
+
+    const handleOpenAssignOrganizer = () => {
+        handleOrganizerSearchChange("");
+        setIsAssignOrganizerPopupVisible(true);
+    };
+
+    const handleCloseAssignOrganizer = () => {
+        setIsAssignOrganizerPopupVisible(false);
+        handleOrganizerSearchChange("");
+    };
 
     // tournament join request
     const handleUpdateJoinRequestStatus = async (
@@ -130,6 +209,47 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
             );
         } finally {
             setTournamentStateSubmitting(false);
+        }
+    };
+
+    const handleSaveNewTournamentInfo = async (updates: TournamentInfoUpdate) => {
+        if (!tournament) return;
+
+        await makeProtectedApiRequest(`tournament/${tournament.id}`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(updates),
+        });
+
+        const refreshedTournament = await getTournamentDetail(tournament.id);
+        setTournament(refreshedTournament);
+    };
+
+    const handlePromoteUserToOrganizer = async () => {
+        if (!tournament || !selectedOrganizer) return;
+
+        setOrganizerSubmitting(true);
+        setOrganizerError(null);
+        try {
+            await makeProtectedApiRequest(`tournament/${tournament.id}/organizer`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ organizerId: selectedOrganizer.id }),
+            });
+
+            const refreshedTournament = await getTournamentDetail(tournament.id);
+            setTournament(refreshedTournament);
+            handleCloseAssignOrganizer();
+        } catch (cause) {
+            setOrganizerError(
+                cause instanceof Error ? cause.message : "Unable to assign organizer.",
+            );
+        } finally {
+            setOrganizerSubmitting(false);
         }
     };
 
@@ -368,6 +488,20 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     return {
         currentUser,
         tournament,
+        isEditPopupVisible,
+        setIsEditPopupVisible,
+        isAssignOrganizerPopupVisible,
+        handleOpenAssignOrganizer,
+        handleCloseAssignOrganizer,
+        organizerSearch,
+        organizerSearchResults,
+        selectedOrganizer,
+        organizerSearchLoading,
+        organizerSubmitting,
+        organizerError,
+        handleOrganizerSearchChange,
+        handleSelectOrganizer,
+        handlePromoteUserToOrganizer,
         loading: Boolean(tournamentId) && loading,
         error: tournamentId ? error : "Tournament not found.",
         canViewUnapprovedParticipants: hasOrganizerRights,
@@ -382,6 +516,7 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         handleTournamentStateUpdate,
         tournamentStateSubmitting,
         tournamentStateError,
+        handleSaveNewTournamentInfo,
         bracketGenerationSubmitting,
         bracketGenerationError,
         handleGenerateTournamentBracket,

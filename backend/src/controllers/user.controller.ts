@@ -11,7 +11,7 @@ async function listUsers(req: Request, res: Response, next: NextFunction) {
     }
 
     try {
-        const users = await UserService.handleListActiveUsers(queryResult.data.search);
+        const users = await UserService.handleListActiveUsers(queryResult.data);
         return res.status(200).send({ data: users });
     } catch (error) {
         return next(error);
