@@ -493,6 +493,19 @@ async function getTournamentJoinInfo(tournamentId: number) {
     return tournament;
 }
 
+async function getTournamentOrganizerId(tournamentId: number) {
+    const organizerId = await db.tournament.findFirst({
+        where: {
+            id: tournamentId
+        },
+        select: {
+            organizerId: true
+        }
+    });
+
+    return organizerId;
+}
+
 export {
     create,
     update,
@@ -507,4 +520,5 @@ export {
     createTeamParticipantionRequest,
     getTournamentAccess,
     generateBracket,
+    getTournamentOrganizerId
 };

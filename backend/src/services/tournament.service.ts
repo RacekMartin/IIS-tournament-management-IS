@@ -216,6 +216,12 @@ async function handleUpdateTournamentApproval(tournamentId: number, permissionRe
 }
 
 async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId: number | null) {
+    if (await TournamentRepository.getTournamentOrganizerId(tournamentId) !== null &&
+        organizerId !== null
+    ) {
+        throw new ConflictError('organizer already assigned');
+    }
+
     return TournamentRepository.updateOrganizer(tournamentId, organizerId);
 }
 
