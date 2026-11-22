@@ -1,7 +1,14 @@
 import { Search } from "lucide-react";
 import "./users.css";
 
-export default function UserFilters() {
+type UserFiltersProps = {
+  search: string;
+  onSearchChange: (value: string) => void;
+  role: string;
+  onRoleChange: (value: string) => void;
+};
+
+export default function UserFilters({ search, onSearchChange, role, onRoleChange }: UserFiltersProps) {
   return (
     <div className="user-filters">
       <div className="search">
@@ -12,10 +19,18 @@ export default function UserFilters() {
           name="search"
           placeholder="Search user"
           aria-label="Search user"
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
         />
       </div>
 
-      <select className="user-select" name="role" aria-label="Filter by role">
+      <select
+        className="user-select"
+        name="role"
+        aria-label="Filter by role"
+        value={role}
+        onChange={(event) => onRoleChange(event.target.value)}
+      >
         <option value="">All users</option>
         <option value="ADMIN">Admins only</option>
         <option value="USER">Regular users only</option>

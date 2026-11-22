@@ -1,46 +1,26 @@
-import { useState } from "react";
 import { PARTICIPANT_OPTIONS, TEAM_SIZE_OPTIONS } from "./tournamentLimits.js";
 import { Check } from "lucide-react";
 import FormModal from "../forms/FormModal.js";
 import { Button } from "../ui.js";
+import { getDefaultStartAt, toDateTimeLocal } from "../../lib/dateTime.js";
+import { useCreateTournamentViewModel } from "../../viewmodels/useCreateTournamentViewModel.js";
 import "../forms/forms.css";
 
 type CreateTournamentFormProps = {
   onClose: () => void;
+  // called after the tournament was created
+  onCreated: () => void;
 };
-
-// Inserts preceeding zeros before single number time values
-// <input type="datetime-local"> reuires such format
-function timeFormatPad(number: number): string {
-  return String(number).padStart(2, "0");
-}
-
-// Builds string representing local time
-function toDateTimeLocal(date: Date): string {
-  return (
-    date.getFullYear() + "-" + timeFormatPad(date.getMonth() + 1) + "-" + timeFormatPad(date.getDate()) +
-    "T" + timeFormatPad(date.getHours()) + ":" + timeFormatPad(date.getMinutes())
-  );
-}
-
-// Rounds up the current time to the next whole hour and
-// returns datetime-local format string
-function getDefaultStartAt(): string {
-  const date = new Date();
-  date.setHours(date.getHours() + 1, 0, 0, 0);
-  return toDateTimeLocal(date);
-}
-
 
 export default function CreateTournamentForm({
   onClose,
+  onCreated,
 }: CreateTournamentFormProps) {
-
-  const [isTeam, setIsTeam] = useState<boolean>(true);
+  const vm = useCreateTournamentViewModel({ onCreated });
 
   return (
     <FormModal title="Create tournament" onClose={onClose}>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
+      <form className="form" onSubmit={vm.handleSubmit}>
         <label className="form-field">
           <span className="form-label">
             Name
@@ -61,7 +41,7 @@ export default function CreateTournamentForm({
           <textarea
             className="form-input form-textarea"
             name="description"
-            rows={11}
+            rows={8}
             maxLength={500}
             placeholder="Rules, prize, place of the tournament..."
           />
@@ -94,8 +74,8 @@ export default function CreateTournamentForm({
                 type="radio"
                 name="type"
                 value="team"
-                checked={isTeam}
-                onChange={() => setIsTeam(true)}
+                checked={vm.isTeam}
+                onChange={() => vm.setIsTeam(true)}
               />
               Teams
             </label>
@@ -104,8 +84,8 @@ export default function CreateTournamentForm({
                 type="radio"
                 name="type"
                 value="single"
-                checked={!isTeam}
-                onChange={() => setIsTeam(false)}
+                checked={!vm.isTeam}
+                onChange={() => vm.setIsTeam(false)}
               />
               Single player
             </label>
@@ -115,7 +95,7 @@ export default function CreateTournamentForm({
         <div className="form-row">
           <label className="form-field">
             <span className="form-label">
-              {isTeam ? "Max teams" : "Max players"}
+              {vm.isTeam ? "Max teams" : "Max players"}
               <span className="form-required">*</span>
             </span>
             <select
@@ -134,14 +114,14 @@ export default function CreateTournamentForm({
           <label className="form-field">
             <span className="form-label">
               Max team size
-              {isTeam && <span className="form-required">*</span>}
+              {vm.isTeam && <span className="form-required">*</span>}
             </span>
             <select
               className="form-input"
               name="teamSize"
               defaultValue="4"
-              disabled={!isTeam}
-              required={isTeam}
+              disabled={!vm.isTeam}
+              required={vm.isTeam}
             >
               {TEAM_SIZE_OPTIONS.map((size) => (
                 <option key={size} value={size}>
@@ -160,9 +140,13 @@ export default function CreateTournamentForm({
           Approve participants automatically
         </label>
 
+        {vm.error && <p className="modal__limit" role="alert">{vm.error}</p>}
+
         <div className="form-actions">
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit">Create</Button>
+          <Button type="submit" disabled={vm.submitting}>
+            {vm.submitting ? "Creating…" : "Create"}
+          </Button>
         </div>
       </form>
     </FormModal>

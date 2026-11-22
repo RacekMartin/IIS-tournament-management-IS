@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, CircleDot, CircleX, User, Users } from "lucide-react";
 import { Button } from "../ui.js";
 import type { Tournament, TournamentState } from "../../models/tournament.js";
+import { useState } from "react";
 import "./tournaments.css";
 
 type TournamentRowProps = {
@@ -62,6 +63,12 @@ function statusText(tournament: Tournament): string {
 }
 
 export default function TournamentRow({ tournament, onOpen, onGrantPermission, onDeclinePermission }: TournamentRowProps) {
+  // Date.now() must not be called directly while rendering
+  // useState with a function calls it only once
+  const [now] = useState(() => Date.now());
+  // A tournament that has already started can only be declined
+  const hasStarted = new Date(tournament.startAt).getTime() <= now;
+
   return (
     <div className="tournament-row" onClick={onOpen}>
       <StateIcon state={tournament.state} />
@@ -84,7 +91,11 @@ export default function TournamentRow({ tournament, onOpen, onGrantPermission, o
         // the click on the buttons must not open the detail of the tournament
         <span className="tournament-actions" onClick={(event) => event.stopPropagation()}>
           {onGrantPermission && (
-            <Button size="sm" onClick={onGrantPermission}>
+            <Button
+              size="sm"
+              disabled={hasStarted}
+              title={hasStarted ? "The start date has already passed" : undefined}
+              onClick={onGrantPermission}>
               Grant perm
             </Button>
           )}

@@ -201,6 +201,12 @@ async function handleUpdateTournamentApproval(tournamentId: number, permissionRe
     if (!tournament) {
         throw new NotFoundError('tournament not found');
     }
+
+    // Tournament that has already started can not be approved, it can only be rejected
+    if (permissionRequestState === RequestState.APPROVED && tournament.startAt.getTime() <= Date.now()) {
+        throw new ConflictError('tournament start date has already passed');
+    }
+
     const updated = await TournamentRepository.updateApproval(tournamentId, permissionRequestState);
 
     // Prevent sending multiple notiffications when admin accidentaly clicks twice

@@ -37,11 +37,19 @@ export default function TournamentsPage() {
           onCreate={() => setIsCreateOpen(true)}
         />
 
+        {vm.createdMessage && (
+          <p className="view__empty" role="status">
+            {vm.createdMessage}
+          </p>
+        )}
+
         {isAdmin && (
           <section className="tournament-section">
             <h2>Waiting for approval</h2>
             {vm.pendingError && (
-              <p className="view__empty" role="alert">{vm.pendingError}</p>
+              <p className="view__empty" role="alert">
+                {vm.pendingError}
+              </p>
             )}
             {vm.pendingTournaments.length === 0 ? (
               <p className="view__empty">Nothing is waiting for approval.</p>
@@ -52,8 +60,12 @@ export default function TournamentsPage() {
                     key={tournament.id}
                     tournament={tournament}
                     onOpen={() => navigate("/tournaments/" + tournament.id)}
-                    onGrantPermission={() => void vm.grantPermission(tournament.id)}
-                    onDeclinePermission={() => void vm.declinePermission(tournament.id)}
+                    onGrantPermission={() =>
+                      void vm.grantPermission(tournament.id)
+                    }
+                    onDeclinePermission={() =>
+                      void vm.declinePermission(tournament.id)
+                    }
                   />
                 ))}
               </div>
@@ -63,10 +75,10 @@ export default function TournamentsPage() {
 
         <section className="tournament-section">
           <h2>All tournaments</h2>
-          {vm.loading ? (
-            <p className="view__empty">Loading tournaments…</p>
-          ) : vm.error ? (
-            <p className="view__empty" role="alert">{vm.error}</p>
+          {vm.error ? (
+            <p className="view__empty" role="alert">
+              {vm.error}
+            </p>
           ) : vm.tournaments.length === 0 ? (
             <p className="view__empty">No tournaments to show.</p>
           ) : (
@@ -82,7 +94,15 @@ export default function TournamentsPage() {
           )}
         </section>
       </div>
-      {isCreateOpen && <CreateTournamentForm onClose={() => setIsCreateOpen(false)} />}
+      {isCreateOpen && (
+        <CreateTournamentForm
+          onClose={() => setIsCreateOpen(false)}
+          onCreated={() => {
+            setIsCreateOpen(false);
+            vm.handleTournamentCreated();
+          }}
+        />
+      )}
     </div>
   );
 }

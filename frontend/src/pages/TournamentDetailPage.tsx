@@ -8,6 +8,8 @@ import TournamentBracket from "../components/tournament/TournamentBracket.js";
 import UnapprovedParticipantsList from "../components/tournament/UnapprovedParticipantsList.js";
 import { Button } from "../components/ui.js";
 import { useTournamentDetailViewModel } from "../viewmodels/useTournamentDetailViewModel.js";
+import { useState } from "react";
+import CreateTeamForm from "../components/team/CreateTeamForm.js";
 import type {
   TournamentRequestState,
   TournamentState,
@@ -74,6 +76,8 @@ export default function TournamentDetailPage() {
     handleLeaveTournamentTeam,
   } = useTournamentDetailViewModel(tournamentId);
 
+  const [isCreateTeamOpen, setIsCreateTeamOpen] = useState<boolean>(false);
+
   return (
     <>
       <PageHeader
@@ -123,6 +127,8 @@ export default function TournamentDetailPage() {
                 onClick={() => {
                   if (tournament.isTeamTournament === false) {
                     void handleTournamentJoinClickUser(currentUser?.id);
+                  } else {
+                    setIsCreateTeamOpen(true);
                   }
                 }}
               >
@@ -326,6 +332,15 @@ export default function TournamentDetailPage() {
                 </div>
               )}
             </section>
+
+            {isCreateTeamOpen && tournament.isTeamTournament && tournament.teamSize !== null && (
+              <CreateTeamForm
+                tournamentId={tournament.id}
+                teamSize={tournament.teamSize}
+                onClose={() => setIsCreateTeamOpen(false)}
+              />
+            )}
+            
           </>
         )}
       </div>

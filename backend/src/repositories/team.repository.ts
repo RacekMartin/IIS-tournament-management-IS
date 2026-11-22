@@ -35,7 +35,7 @@ async function createTeam(data: TeamCreateData) {
     // Everything inside is one transaction
     return db.$transaction(async (tx) => {
         // participantId value is assigned manually per tournament
-        const latest = await db.participant.aggregate({
+        const latest = await tx.participant.aggregate({
             where: { tournamentId: data.tournamentId },
             _max: { participantId: true },
         });
@@ -47,7 +47,7 @@ async function createTeam(data: TeamCreateData) {
         }));
 
         // One nested create = one transaction, meaning either everything is saved or nothing
-        return db.team.create({
+        return tx.team.create({
             data: {
                 name: data.name,
                 description: data.description,

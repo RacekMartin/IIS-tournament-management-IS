@@ -9,11 +9,11 @@ export function useTournamentsViewModel() {
   const isAdmin = currentUser !== null && currentUser.isAdmin;
 
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState<string>("");
   const [stateFilter, setStateFilter] = useState<string>("");
+
   const [pendingTournaments, setPendingTournaments] = useState<Tournament[]>([]);
   const [pendingError, setPendingError] = useState<string | null>(null);
 
@@ -21,12 +21,14 @@ export function useTournamentsViewModel() {
   // and the tournament list has to be reloadeed
   const [reloadCounter, setReloadCounter] = useState<number>(0);
 
+  // Shown above the list after the user created a tournament
+  const [createdMessage, setCreatedMessage] = useState<string | null>(null);
+
   // Approved tournaments loading
   useEffect(() => {
     let cancelled = false;
 
     async function loadTournaments() {
-      setLoading(true);
       setError(null);
       try {
         const result = await getTournaments(search, stateFilter);
@@ -37,16 +39,12 @@ export function useTournamentsViewModel() {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Something went wrong");
         }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
       }
     }
 
     void loadTournaments();
 
-    // This hook is triggered consecutively during typin
+    // This hook is triggered consecutively during typing
     // When typing too fast, letters can get mixed up or arrive late
     // This ensures that latter that arrived late gets cancelled
     return () => {
@@ -110,9 +108,13 @@ export function useTournamentsViewModel() {
     return updateApproval(tournamentId, "REJECTED");
   }
 
+  function handleTournamentCreated() {
+    setCreatedMessage("Tournament created. It will appear in the list after an admin approves it.");
+    setReloadCounter(reloadCounter + 1);
+  }
+
   return {
     tournaments,
-    loading,
     error,
     search,
     setSearch,
@@ -122,5 +124,7 @@ export function useTournamentsViewModel() {
     pendingError,
     grantPermission,
     declinePermission,
+    createdMessage,
+    handleTournamentCreated,
   };
 }
