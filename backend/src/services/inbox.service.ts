@@ -111,7 +111,7 @@ async function notifyParticipantsAboutTournamentChange(
         return;
     }
 
-    const participants = await ParticipantRepository.getApprovedParticipantsInfo(tournamentId);
+    const participants = await ParticipantRepository.getApprovedParticipantsInfoAll(tournamentId);
 
     for (const participant of participants) {
         const receiverId = tournamentType.isTeamTournament
@@ -141,6 +141,31 @@ async function notifyParticipantsTournamentCancelled(tournamentId: number) {
 
 async function notifyParticipantsTournamentEnded(tournamentId: number) {
     await notifyParticipantsAboutTournamentChange(tournamentId, "TOURNAMENT_ENDED");
+}
+
+async function notifyPendingTournamentJoinRequest(tournamentName: string, receiverId: number) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.ACCEPTED_TO_TOURNAMENT,
+        `Your tournament request to join ${tournamentName} has been accepted.`,
+    );
+}
+
+// with team tournaments the team leader is the receiver
+async function notifyAcceptedToTournament(receiverId: number, tournamentName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.ACCEPTED_TO_TOURNAMENT,
+        `Your tournament request to join ${tournamentName} has been accepted.`,
+    );
+}
+
+async function notifyRejectedFromTournament(receiverId: number, tournamentName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.REJECTED_FROM_TOURNAMENT,
+        `Your tournament request to join ${tournamentName} has been rejected.`,
+    );
 }
 
 async function handleGetInbox(userId: number) {
@@ -190,6 +215,9 @@ export {
     notifyParticipantsTournamentStarted,
     notifyParticipantsTournamentCancelled,
     notifyParticipantsTournamentEnded,
+    notifyPendingTournamentJoinRequest,
+    notifyAcceptedToTournament,
+    notifyRejectedFromTournament,
     handleGetInbox,
     handleMarkSeen,
     handleGetUnreadCount,

@@ -148,6 +148,18 @@ async function getTournamentAccess(tournamentId: number, userId: number) {
     };
 }
 
+async function getTournamentOrganizerAndCreator(tournamentId: number) {
+    return await db.tournament.findFirst({
+        where: {
+            id: tournamentId
+        },
+        select: {
+            creatorId: true,
+            organizerId: true
+        }
+    })
+}
+
 // get all tournament info alongside the participant and match info
 // to provide data for the tournament view
 async function getById(tournamentId: number) {
@@ -547,4 +559,5 @@ export {
     getTournamentOrganizerId,
     getTournamentType,
     getTournamentName,
+    getTournamentOrganizerAndCreator,
 };

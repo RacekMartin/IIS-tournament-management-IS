@@ -12,6 +12,7 @@ import * as TournamentRepository from '../repositories/tournament.repository.js'
 import * as ParticipantRepository from '../repositories/participant.repository.js';
 import * as UserRepository from '../repositories/user.repository.js';
 import * as InboxService from './inbox.service.js';
+import * as TeamRepository from '../repositories/team.repository.js';
 
 const MINIMUM_TEAM_SIZE = 2;
 
@@ -124,6 +125,22 @@ async function handleRequestJoinUser(tournamentId: number, userId: number) {
         if (!participantReq) {
             throw new ServerError('unable to create participation request');
         }
+
+        if (data.autoApproveOn) {   // with autoapprove on only the user who made the request will be messaged
+            const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+            if (tournamentName) {
+                await InboxService.notifyAcceptedToTournament(userId, tournamentName);
+            }
+        } else {    // with autoapprove off only the tournament organizer and creator get messaged 
+            const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+            const ids = await TournamentRepository.getTournamentOrganizerAndCreator(tournamentId);
+
+            if (!ids || !tournamentName) return;
+
+            await InboxService.notifyPendingTournamentJoinRequest(tournamentName, ids.creatorId);
+            if (ids.organizerId) await InboxService.notifyPendingTournamentJoinRequest(tournamentName, ids.organizerId);
+        }
+
         return participantReq;
     } catch (error) {
         if (error instanceof PrismaClientKnownRequestError &&
@@ -158,6 +175,24 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
         if (!participantReq) {
             throw new ServerError('unable to create participation request');
         }
+        if (data.autoApproveOn) {   // with autoapprove on only the user who made the request will be messaged
+            const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+            const teamLeaderId = (await TeamRepository.getTeamLeaderId(teamId))?.leaderId;
+
+            if (tournamentName && teamLeaderId) {
+                await InboxService.notifyAcceptedToTournament(teamLeaderId, tournamentName);
+            }
+
+        } else {    // with autoapprove off only the tournament organizer and creator get messaged 
+            const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+            const ids = await TournamentRepository.getTournamentOrganizerAndCreator(tournamentId);
+
+            if (!ids || !tournamentName) return;
+
+            await InboxService.notifyPendingTournamentJoinRequest(tournamentName, ids.creatorId);
+            if (ids.organizerId) await InboxService.notifyPendingTournamentJoinRequest(tournamentName, ids.organizerId);
+        }
+
     } catch (error) {
         if (error instanceof PrismaClientKnownRequestError &&
             error.code === "P2002"
@@ -255,12 +290,31 @@ async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId
 }
 
 async function handleUpdateJoinRequestState(tournamentId: number, participantId: number, joinRequestState: RequestState) {
-    if (!await TournamentRepository.getSummaryById(tournamentId)) {
+
+    const isTeamTournament = (await TournamentRepository.getTournamentType(tournamentId))?.isTeamTournament;
+    const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+
+    if (isTeamTournament === undefined || tournamentName === undefined) {
         throw new NotFoundError('tournament not found');
     }
 
     try {
-        return await ParticipantRepository.updateJoinRequestState(tournamentId, participantId, joinRequestState);
+        await ParticipantRepository.updateJoinRequestState(tournamentId, participantId, joinRequestState);
+        const participantInfo = (await ParticipantRepository.getApprovedParticipantsInfoSingle(tournamentId, participantId));
+
+        if (joinRequestState === "APPROVED") {
+            if (participantInfo?.team?.leaderId) {
+                await InboxService.notifyAcceptedToTournament(participantInfo.team.leaderId, tournamentName);
+            } else if (participantInfo?.user?.id) {
+                await InboxService.notifyAcceptedToTournament(participantInfo.user.id, tournamentName);
+            }
+        } else if (joinRequestState === "REJECTED") {
+            if (participantInfo?.team?.leaderId) {
+                await InboxService.notifyRejectedFromTournament(participantInfo.team.leaderId, tournamentName);
+            } else if (participantInfo?.user?.id) {
+                await InboxService.notifyRejectedFromTournament(participantInfo.user.id, tournamentName);
+            }
+        }
     } catch (error) {
         throw error;
     }

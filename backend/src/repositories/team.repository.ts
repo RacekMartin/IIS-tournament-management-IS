@@ -257,6 +257,17 @@ async function getUserTeamInTournament(userId: number, tournamentId: number) {
     });
 }
 
+async function getTeamLeaderId(teamId: number) {
+    return await db.team.findFirst({
+        where: {
+            id: teamId
+        },
+        select: {
+            leaderId: true
+        }
+    });
+}
+
 export {
     createTeam,
     getTeamForMembership,
@@ -274,5 +285,6 @@ export {
     softDelete,
     updateLeader,
     addMembership,
-    getUserTeamInTournament
+    getUserTeamInTournament,
+    getTeamLeaderId
 };

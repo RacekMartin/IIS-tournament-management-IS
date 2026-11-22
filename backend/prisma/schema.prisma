@@ -33,11 +33,11 @@ enum MessageType {
   TOURNAMENT_ENDED
 
   // Teams and individuals registration
-  REGISTRATION_PENDING // to creator and organizer for new registrations if the autoapprove is not set
-  ACCEPTED_TO_TOURNAMENT // individual to the participant after each successful tournament registration approval (both auto and manual)
-  REJECTED_FROM_TOURNAMENT // todo : change to rejected from tournament
-  TEAM_ACCEPTED_TO_TOURNAMENT // team leader
-  TEAM_REJECTED_FROM_TOURNAMENT // team leader
+  REGISTRATION_PENDING 
+  ACCEPTED_TO_TOURNAMENT
+  REJECTED_FROM_TOURNAMENT
+  TEAM_ACCEPTED_TO_TOURNAMENT
+  TEAM_REJECTED_FROM_TOURNAMENT
 
   // Team membership requests
   TEAM_JOIN_REQUEST
