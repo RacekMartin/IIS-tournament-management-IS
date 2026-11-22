@@ -1,4 +1,4 @@
-import { useOutletContext, useParams } from "react-router-dom";
+import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { Pencil, Save, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import { Button, IconButton, LinkButton, ConfirmModal } from "../components/ui.js";
 import "./pages.css";
@@ -8,16 +8,17 @@ import { useProfileViewModel } from "../viewmodels/useProfileViewModel.js";
 export default function ProfilePage() {
   const { userId } = useParams<{ userId: string }>();
   const { currentUser } = useOutletContext<{ currentUser: CurrentUser | null }>();
+  const navigate = useNavigate();
   const vm = useProfileViewModel(userId, currentUser);
 
-  if (vm.loading) return <p className="profile">Loading…</p>;
-  if (vm.error) return <p className="view__empty profile">{vm.error}</p>;
-  if (!vm.user) return <p className="view__empty profile">User not found.</p>;
+  if (vm.loading) return <p className="view__empty">Loading…</p>;
+  if (vm.error) return <p className="view__empty">{vm.error}</p>;
+  if (!vm.user) return <p className="view__empty">User not found.</p>;
 
   const user = vm.user;
 
   return (
-    <div className="view__body profile">
+    <div className="view__body">
       <div className="user__top">
         <div className="user__fields">
           <div className="title-row">
@@ -89,7 +90,9 @@ export default function ProfilePage() {
           <ul className="list">
             {vm.stats.map((stat) => (
               <li key={stat.tournamentId} className="stat">
-                <LinkButton>{stat.tournamentName}</LinkButton>
+                <LinkButton onClick={() => navigate("/tournaments/" + stat.tournamentId)}>
+                  {stat.tournamentName}
+                </LinkButton>
                 <span className="stat__pos">
                   {stat.position != null ? `Pos. ${stat.position}` : "Unranked"}
                 </span>

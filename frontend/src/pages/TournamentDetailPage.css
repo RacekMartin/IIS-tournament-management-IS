@@ -251,6 +251,17 @@
   color: var(--accent);
 }
 
+button.tournament-participants__logo {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+button.tournament-participants__logo:hover {
+  outline: 1px solid rgba(113, 230, 237, .45);
+}
+
 .tournament-participants__logo img {
   width: 100%;
   height: 100%;
