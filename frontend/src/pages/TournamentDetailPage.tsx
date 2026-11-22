@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, GitFork, LogIn, Pencil, Play, UserPlus, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, GitFork, LogIn, Pencil, Play, UserPlus, X } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
@@ -181,10 +181,25 @@ export default function TournamentDetailPage() {
                   <Button
                     icon={X}
                     className="tournament-detail__cancel"
-                    disabled={tournamentStateSubmitting || tournament.state === "CANCELLED"}
+                    disabled={
+                      tournamentStateSubmitting ||
+                      tournament.state === "CANCELLED" ||
+                      tournament.state === "ENDED"
+                    }
                     onClick={() => void handleTournamentStateUpdate("CANCELLED")}
                   >
                     Cancel tournament
+                  </Button>
+                  <Button
+                    icon={Check}
+                    className="tournament-detail__end"
+                    disabled={
+                      tournamentStateSubmitting ||
+                      tournament.state !== "IN_PROGRESS"
+                    }
+                    onClick={() => void handleTournamentStateUpdate("ENDED")}
+                  >
+                    End tournament
                   </Button>
                   {
                     tournament.state === "CREATED" && <Button

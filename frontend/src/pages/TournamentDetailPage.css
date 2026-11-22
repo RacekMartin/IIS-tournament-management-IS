@@ -81,6 +81,18 @@
   box-shadow: 0 0 16px rgba(255, 104, 168, .16);
 }
 
+.tournament-detail__end {
+  border-color: rgba(113, 230, 237, .55);
+  background: rgba(113, 230, 237, .06);
+  color: var(--accent-cool);
+}
+
+.tournament-detail__end:hover {
+  border-color: var(--accent-cool);
+  background: rgba(113, 230, 237, .14);
+  box-shadow: 0 0 16px rgba(113, 230, 237, .16);
+}
+
 .tournament-detail__join-error {
   margin: -12px 0 0;
   color: #ff9bc2;
