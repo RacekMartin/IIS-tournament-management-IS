@@ -299,7 +299,7 @@ async function handleUpdateJoinRequestState(tournamentId: number, participantId:
     }
 
     try {
-        await ParticipantRepository.updateJoinRequestState(tournamentId, participantId, joinRequestState);
+        const data = await ParticipantRepository.updateJoinRequestState(tournamentId, participantId, joinRequestState);
         const participantInfo = (await ParticipantRepository.getApprovedParticipantsInfoSingle(tournamentId, participantId));
 
         if (joinRequestState === "APPROVED") {
@@ -315,6 +315,8 @@ async function handleUpdateJoinRequestState(tournamentId: number, participantId:
                 await InboxService.notifyRejectedFromTournament(participantInfo.user.id, tournamentName);
             }
         }
+
+        return data;
     } catch (error) {
         throw error;
     }
