@@ -17,29 +17,27 @@ enum MessageType {
   // Users
   ACCEPTED_TO_TEAM
   REMOVED_FROM_TEAM
-  UPCOMING_MATCH
-  MATCH_STARTED
-  MATCH_ENDED
+  MATCH_SCHEDULE_CHANGES // todo - change to match schedule changes?
 
   // Accounts
   PROMOTED_TO_TEAM_LEADER
   PROMOTED_TO_ADMIN
 
   // Tournament life cycle
-  TOURNAMENT_CREATED
+  TOURNAMENT_CREATED // todo - to all the users (new tournament - come and join if you want to)
   TOURNAMENT_PENDING_APPROVAL
   TOURNAMENT_APPROVED
   TOURNAMENT_REJECTED
-  TOURNAMENT_CANCELLED
-  TOURNAMENT_STARTED
-  TOURNAMENT_ENDED
+  TOURNAMENT_CANCELLED // todo - participants
+  TOURNAMENT_STARTED // todo - participants
+  TOURNAMENT_ENDED // todo - participants
 
   // Teams and individuals registration
-  REGISTRATION_PENDING
-  ACCEPTED_TO_TOURNAMENT
-  REMOVED_FROM_TOURNAMENT
-  TEAM_ACCEPTED_TO_TOURNAMENT
-  TEAM_REJECTED_FROM_TOURNAMENT
+  REGISTRATION_PENDING // to creator and organizer for new registrations if the autoapprove is not set
+  ACCEPTED_TO_TOURNAMENT // individual to the participant after each successful tournament registration approval (both auto and manual)
+  REJECTED_FROM_TOURNAMENT // todo : change to rejected from tournament
+  TEAM_ACCEPTED_TO_TOURNAMENT // team leader
+  TEAM_REJECTED_FROM_TOURNAMENT // team leader
 
   // Team membership requests
   TEAM_JOIN_REQUEST
