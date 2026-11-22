@@ -1,6 +1,8 @@
 import { NotFoundError } from "../errors/errors.js";
 import { MessageType } from "../generated/prisma/enums.js";
 import * as InboxRepository from "../repositories/inbox.repository.js";
+import * as TournamentRepository from "../repositories/tournament.repository.js";
+import * as ParticipantRepository from "../repositories/participant.repository.js";
 
 async function notifyAcceptedToTeam(receiverId: number, teamName: string) {
     return InboxRepository.createMessage(
@@ -94,6 +96,27 @@ async function notifyTournamentScheduleChange(receiverId: number, tournamentName
     );
 }
 
+async function notifyParticipantsAboutScheduleChange(tournamentId: number) {
+    const tournamentType = await TournamentRepository.getTournamentType(tournamentId);
+    const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+
+    if (!tournamentType || !tournamentName) {
+        return;
+    }
+
+    const participants = await ParticipantRepository.getApprovedParticipantsInfo(tournamentId);
+
+    for (const participant of participants) {
+        const receiverId = tournamentType.isTeamTournament
+            ? participant.team?.leaderId
+            : participant.user?.id;
+
+        if (receiverId) {
+            await notifyTournamentScheduleChange(receiverId, tournamentName);
+        }
+    }
+}
+
 async function handleGetInbox(userId: number) {
     const messages = await InboxRepository.listByReceiver(userId);
 
@@ -137,7 +160,7 @@ export {
     notifyTournamentPendingApproval,
     notifyTournamentApproved,
     notifyTournamentRejected,
-    notifyTournamentScheduleChange,
+    notifyParticipantsAboutScheduleChange,
     handleGetInbox,
     handleMarkSeen,
     handleGetUnreadCount,
