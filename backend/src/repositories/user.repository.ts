@@ -1,4 +1,5 @@
 import { db } from "../../prisma/db.js";
+import { RequestState } from "../generated/prisma/client.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { UserListQuery, UserUpdateInput } from "../validators/user.validator.js";
 
@@ -109,9 +110,25 @@ async function getProfileById(id: number) {
     });
 }
 
+// Stats include both individual participations (Participant.userId = id) and
+// team participations (Participant.teamId is set, the user is an approved
+// member of that team via TeamMember), so a user also sees tournaments he
+// played as part of a team. Only APPROVED team memberships count: pending
+// (UNHANDLED) or rejected join requests are not yet part of the team.
 async function getParticipationsByUserId(id: number) {
     return db.participant.findMany({
-        where: { userId: id },
+        where: {
+            OR: [
+                { userId: id },
+                {
+                    team: {
+                        members: {
+                            some: { userId: id, joinRequestState: RequestState.APPROVED },
+                        },
+                    },
+                },
+            ],
+        },
         include: {
             tournament: {
                 select: {

@@ -174,78 +174,21 @@
 .check input:checked + .check__box svg { opacity: 1; }
 .check input:focus-visible + .check__box { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- Profile (2x size) ---------- */
-.profile { font-size: 32px; padding: 56px 64px; }
-
-.profile h1 { font-size: 56px; }
-.profile .user__last { font-size: 56px; }
-.profile h2 { font-size: 35px; }
-.profile .stat__pos { font-size: 30px; }
-
-.profile .title-row { gap: 20px; }
-.profile .user__top { gap: 32px; }
-.profile .user__fields { gap: 20px; }
-.profile .actions { gap: 16px; }
-.profile .user__stats { margin-top: 64px; gap: 20px; }
-.profile .list { gap: 16px; }
-.profile .stat { gap: 24px; padding: 24px 32px; border-radius: 24px; }
-
-.profile .btn { font-size: 28px; padding: 14px 28px; gap: 14px; border-radius: 16px; height: 68px; }
-.profile .link { font-size: 32px; }
-.profile .icon-btn { width: 68px; height: 68px; border-radius: 16px; }
-.profile .icon-btn--sm { width: 60px; height: 60px; }
-
-.profile .btn svg { width: 32px; height: 32px; }
-.profile .icon-btn svg { width: 36px; height: 36px; }
-.profile .icon-btn--sm svg { width: 32px; height: 32px; }
-
-.profile .user__input {
+/* ---------- Profile ----------
+   Uses the shared view sizes (no scaling) so font/text match the other views. */
+.user__input {
   font: inherit;
   color: var(--text);
   background: var(--primary-dark);
   border: 1px solid var(--accent);
   border-radius: 12px;
-  padding: 12px 16px;
+  padding: 10px 14px;
+  width: 100%;
+  box-sizing: border-box;
 }
-.profile .user__input::placeholder { opacity: .6; }
+.user__input::placeholder { opacity: .6; }
 
-/* ---------- Team (1.5x size) ---------- */
-.team { font-size: 24px; padding: 42px 48px; }
-
-.team h1 { font-size: 42px; }
-.team h2 { font-size: 23px; }
-
-.team .row-between { gap: 18px; }
-.team .title-row { gap: 15px; }
-.team .actions { gap: 12px; }
-.team .list { gap: 12px; }
-
-.team .team__top { gap: 36px; }
-.team .team__logo { width: 192px; height: 192px; font-size: 48px; }
-.team .team__info { gap: 21px; }
-.team .team__desc { border-radius: 18px; padding: 21px 24px; min-height: 144px; }
-.team .team__desc--edit { gap: 15px; }
-.team .team__input { border-radius: 18px; padding: 14px 20px; }
-.team .team__textarea { min-height: 120px; }
-.team .team__logo-overlay { gap: 6px; padding: 16px; font-size: 17px; }
-.team .team__logo-overlay svg { width: 26px; height: 26px; }
-.team .team__logo-overlay-name { font-size: 15px; }
-.team .team__members { margin-top: 42px; gap: 15px; }
-.team .member { gap: 15px; border-radius: 18px; padding: 12px 12px 12px 24px; min-height: 69px; }
-.team .member__name { gap: 15px; }
-
-.team .btn { font-size: 21px; padding: 11px 21px; gap: 11px; border-radius: 12px; height: 51px; }
-.team .btn--sm { font-size: 20px; padding: 8px 15px; height: 45px; }
-.team .link { font-size: 24px; }
-.team .pill { font-size: 17px; padding: 6px 12px; }
-.team .icon-btn { width: 51px; height: 51px; border-radius: 12px; }
-.team .icon-btn--sm { width: 45px; height: 45px; }
-
-.team .btn svg { width: 24px; height: 24px; }
-.team .icon-btn svg { width: 27px; height: 27px; }
-.team .icon-btn--sm svg { width: 24px; height: 24px; }
-
-/* ---------- Modal (rendered via portal, outside .team) ---------- */
+/* ---------- Modal (rendered via portal) ---------- */
 .modal-overlay {
   position: fixed;
   inset: 0;
