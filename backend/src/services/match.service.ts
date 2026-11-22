@@ -10,5 +10,14 @@ async function handleListUsersMatches(userId: number) {
     }
 }
 
+async function handleUpdateMatchScore(
+    tournamentId: number,
+    round: number,
+    position: number,
+    side: "A" | "B",
+    points: number,
+) {
+    return MatchRepository.updateMatchScore(tournamentId, round, position, side, points);
+}
 
-export { handleListUsersMatches }
+export { handleListUsersMatches, handleUpdateMatchScore };

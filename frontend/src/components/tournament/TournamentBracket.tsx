@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Bracket,
   eliminationRoundName,
@@ -11,6 +11,37 @@ type Entrant = {
   id: string;
   name: string;
 };
+
+function formatMatchDate(value: string): string {
+  return new Date(value).toLocaleString([], {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+function getMatchStatus(match: TournamentMatch): string {
+  if (match.sideAPts !== null && match.sideBPts !== null) {
+    return match.sideAPts === match.sideBPts ? "Draw" : "Completed";
+  }
+
+  if (match.round === 1 && (match.sideAId === null) !== (match.sideBId === null)) {
+    return "Bye";
+  }
+
+  if (match.sideAId === null || match.sideBId === null) {
+    return "Awaiting participant";
+  }
+
+  return match.startAt ? "Scheduled" : "Schedule TBD";
+}
+
+function getParticipantName(
+  participantId: number | null,
+  entrantsById: Map<string, Entrant>,
+): string {
+  if (participantId === null) return "To be determined";
+  return entrantsById.get(String(participantId))?.name ?? `Participant #${participantId}`;
+}
 
 function getEntrants(tournament: TournamentDetail): Entrant[] {
   return [...tournament.participants]
@@ -78,10 +109,23 @@ function buildStage(tournament: TournamentDetail) {
 
 export default function TournamentBracket({
   tournament,
+  canUpdateScores = false,
+  matchScoreSubmitting,
+  onUpdateScore,
 }: {
   tournament: TournamentDetail;
+  canUpdateScores?: boolean;
+  matchScoreSubmitting: string | null;
+  onUpdateScore: (
+    round: number,
+    position: number,
+    side: "A" | "B",
+    points: number,
+  ) => Promise<boolean>;
 }) {
   const stage = useMemo(() => buildStage(tournament), [tournament]);
+  const [editing, setEditing] = useState<{ key: string; side: "A" | "B"; value: string } | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
   const matchByBracketId = useMemo(
     () => new Map(
       tournament.matches.map((match) => [
@@ -90,6 +134,10 @@ export default function TournamentBracket({
       ]),
     ),
     [tournament.matches],
+  );
+  const entrantsById = useMemo(
+    () => new Map(getEntrants(tournament).map((entrant) => [entrant.id, entrant])),
+    [tournament],
   );
 
   if (!stage) {
@@ -118,24 +166,157 @@ export default function TournamentBracket({
       }}
       renderMatch={(match) => {
         const tournamentMatch = matchByBracketId.get(match.id);
+        const renderScoreSide = (side: "A" | "B") => {
+          if (!tournamentMatch) return null;
+
+          const participantId = side === "A" ? tournamentMatch.sideAId : tournamentMatch.sideBId;
+          const points = side === "A" ? tournamentMatch.sideAPts : tournamentMatch.sideBPts;
+          const key = `${tournamentMatch.round}:${tournamentMatch.position}:${side}`;
+          const isEditing = editing?.key === key;
+          const isSubmitting = matchScoreSubmitting === key;
+
+          if (isEditing) {
+            return (
+              <form
+                className="tournament-bracket__score-editor"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const parsed = Number(editing.value);
+                  if (!/^\d+$/.test(editing.value) || !Number.isSafeInteger(parsed)) {
+                    setDraftError("Enter a non-negative whole number.");
+                    return;
+                  }
+
+                  setDraftError(null);
+                  const updated = await onUpdateScore(
+                    tournamentMatch.round,
+                    tournamentMatch.position,
+                    side,
+                    parsed,
+                  );
+                  if (updated) setEditing(null);
+                }}
+              >
+                <label>
+                  <span>Score</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={editing.value}
+                    onChange={(event) => setEditing({
+                      key,
+                      side,
+                      value: event.target.value,
+                    })}
+                    autoFocus
+                  />
+                </label>
+                {draftError && <span className="tournament-bracket__score-error">{draftError}</span>}
+                <div className="tournament-bracket__score-actions">
+                  <button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Saving…" : "Save"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setEditing(null);
+                      setDraftError(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            );
+          }
+
+          return (
+            <button
+              type="button"
+              className="tournament-bracket__participant tournament-bracket__participant--side"
+              disabled={!canUpdateScores || participantId === null}
+              title={
+                canUpdateScores && participantId !== null
+                  ? "Click to update this participant's score"
+                  : undefined
+              }
+              onClick={() => {
+                setDraftError(null);
+                setEditing({
+                  key,
+                  side,
+                  value: points?.toString() ?? "",
+                });
+              }}
+            >
+              <span className="tournament-bracket__participant-name">
+                {getParticipantName(participantId, entrantsById)}
+              </span>
+              {points !== null && (
+                <span className="tournament-bracket__score" aria-label={`Side ${side} score: ${points}`}>
+                  {points}
+                </span>
+              )}
+            </button>
+          );
+        };
+
         return (
           <Bracket.Match className="tournament-bracket__match-card">
-            <Bracket.Participant slot={0} />
-            <Bracket.Participant slot={1} />
-            {tournamentMatch &&
-              (tournamentMatch.startAt ||
-                tournamentMatch.lengthMinutes !== null ||
-                tournamentMatch.note) && (
+            {tournamentMatch ? (
+              <div className="tournament-bracket__match-header">
+                <span>Round {tournamentMatch.round} · Match {tournamentMatch.position}</span>
+                <span className="tournament-bracket__match-status">
+                  {getMatchStatus(tournamentMatch)}
+                </span>
+              </div>
+            ) : (
+              <div className="tournament-bracket__match-header">
+                <span>Preview match</span>
+                <span className="tournament-bracket__match-status">Preview</span>
+              </div>
+            )}
+            {tournamentMatch ? (
+              <>
+                {renderScoreSide("A")}
+                {renderScoreSide("B")}
+              </>
+            ) : (
+              <>
+                <Bracket.Participant slot={0} />
+                <Bracket.Participant slot={1} />
+              </>
+            )}
+            {tournamentMatch && (
               <div className="tournament-bracket__match-meta">
                 {tournamentMatch.startAt && (
-                  <time dateTime={tournamentMatch.startAt}>
-                    {new Date(tournamentMatch.startAt).toLocaleString()}
-                  </time>
+                  <div>
+                    <span className="tournament-bracket__match-label">Starts</span>
+                    <time dateTime={tournamentMatch.startAt}>
+                      {formatMatchDate(tournamentMatch.startAt)}
+                    </time>
+                  </div>
                 )}
                 {tournamentMatch.lengthMinutes !== null && (
-                  <span>{tournamentMatch.lengthMinutes} min</span>
+                  <div>
+                    <span className="tournament-bracket__match-label">Duration</span>
+                    <span>{tournamentMatch.lengthMinutes} minutes</span>
+                  </div>
                 )}
-                {tournamentMatch.note && <span>{tournamentMatch.note}</span>}
+                {tournamentMatch.sideAPts !== null && tournamentMatch.sideBPts !== null && (
+                  <div>
+                    <span className="tournament-bracket__match-label">Result</span>
+                    <span>{tournamentMatch.sideAPts} – {tournamentMatch.sideBPts}</span>
+                  </div>
+                )}
+                {tournamentMatch.note && (
+                  <div className="tournament-bracket__match-note">
+                    <span className="tournament-bracket__match-label">Note</span>
+                    <span>{tournamentMatch.note}</span>
+                  </div>
+                )}
               </div>
             )}
           </Bracket.Match>
