@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext.js";
 import type { CurrentUser, User, UserStat } from "../models/user.js";
-import { deleteUser, getUser, getUserStats, promoteUserToAdmin, updateUser } from "../services/userApi.js";
+import { getUser, getUserStats } from "../services/userApi.js";
 
 type Confirmation = { message: string; action: () => void } | null;
 
@@ -54,7 +54,12 @@ export function useProfileViewModel(userId: string | undefined, currentUser: Cur
   const saveEdit = async () => {
     if (!user) return;
     try {
-      setUser(await updateUser(user.id, draft, makeProtectedApiRequest));
+      const updated = await makeProtectedApiRequest<User>(`users/${encodeURIComponent(String(user.id))}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      });
+      setUser(updated);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
     }
@@ -65,7 +70,11 @@ export function useProfileViewModel(userId: string | undefined, currentUser: Cur
   const makeAdmin = async () => {
     if (!user) return;
     try {
-      setUser(await promoteUserToAdmin(user.id, makeProtectedApiRequest));
+      const updated = await makeProtectedApiRequest<User>(`users/${encodeURIComponent(String(user.id))}/make-admin`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+      });
+      setUser(updated);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
     }
@@ -74,7 +83,11 @@ export function useProfileViewModel(userId: string | undefined, currentUser: Cur
   const removeUser = async () => {
     if (!user) return;
     try {
-      setUser(await deleteUser(user.id, makeProtectedApiRequest));
+      const updated = await makeProtectedApiRequest<User>(`users/${encodeURIComponent(String(user.id))}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+      });
+      setUser(updated);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
     }

@@ -69,12 +69,12 @@ export default function TeamPage() {
     closeConfirm,
   } = vm;
 
-  if (loading) return <p className="team">Loading…</p>;
-  if (error) return <p className="view__empty team">{error}</p>;
-  if (!team) return <p className="view__empty team">Team not found.</p>;
+  if (loading) return <p className="view__empty">Loading…</p>;
+  if (error) return <p className="view__empty">{error}</p>;
+  if (!team) return <p className="view__empty">Team not found.</p>;
 
   return (
-    <div className="view__body team">
+    <div className="view__body">
       <div className="team__top">
         <div className="team__logo">
           <TeamLogo key={team.logo ?? "no-logo"} name={team.name} logo={team.logo} />

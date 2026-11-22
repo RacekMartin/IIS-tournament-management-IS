@@ -1,6 +1,6 @@
 import type { User, UserStat } from "../models/user.js";
 import { ApiError } from "../errors/ApiError.js";
-import { makeApiRequest, type ProtectedApiRequest } from "./apiClient.js";
+import { makeApiRequest } from "./apiClient.js";
 
 const userPath = (userId: number | string) => `users/${encodeURIComponent(String(userId))}`;
 
@@ -17,32 +17,6 @@ export async function getUserStats(userId: number | string): Promise<UserStat[] 
     if (error instanceof ApiError) return null;
     throw error;
   }
-}
-
-export function updateUser(
-  userId: number,
-  draft: Pick<User, "firstName" | "lastName" | "email">,
-  request: ProtectedApiRequest,
-): Promise<User> {
-  return request<User>(userPath(userId), {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(draft),
-  });
-}
-
-export function promoteUserToAdmin(userId: number, request: ProtectedApiRequest): Promise<User> {
-  return request<User>(`${userPath(userId)}/make-admin`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-export function deleteUser(userId: number, request: ProtectedApiRequest): Promise<User> {
-  return request<User>(userPath(userId), {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-  });
 }
 
 // GET /users?search=...&role=...
