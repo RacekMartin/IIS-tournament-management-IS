@@ -2,12 +2,16 @@
 
 ## Data model
 
-<img width="1079" height="1346" alt="ERD-15 10 26 drawio(1)" src="https://github.com/user-attachments/assets/e85c3e95-554e-4f5d-8444-0b1f4bfa1313" />
+ER diagram (also in `doc.html`):
+
+![ER diagram](docs_images/er.png)
 
 
 ## Use Case Diagram
 
-<img width="1079" height="1346" alt="UCS-15 10 26 drawio" src="https://github.com/user-attachments/assets/f5f9af2a-5d12-4858-bc04-ecabb7e45b9c" />
+Use Case diagram (also in `doc.html`):
+
+![Use Case diagram](docs_images/uc.png)
 
 ## Tournament cancellation
 
