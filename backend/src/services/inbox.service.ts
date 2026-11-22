@@ -1,6 +1,8 @@
 import { NotFoundError } from "../errors/errors.js";
 import { MessageType } from "../generated/prisma/enums.js";
 import * as InboxRepository from "../repositories/inbox.repository.js";
+import * as TournamentRepository from "../repositories/tournament.repository.js";
+import * as ParticipantRepository from "../repositories/participant.repository.js";
 
 async function notifyAcceptedToTeam(receiverId: number, teamName: string) {
     return InboxRepository.createMessage(
@@ -86,6 +88,86 @@ async function notifyTournamentRejected(receiverId: number, tournamentName: stri
     );
 }
 
+// used for MATCH_SCHEDULE_CHANGES, TOURNAMENT_CANCELLED, TOURNAMENT_STARTED, TOURNAMENT_ENDED
+function determineTournamentChangeMessage(messageType: MessageType, tournamentName: string) {
+    if (messageType === "MATCH_SCHEDULE_CHANGES")
+        return `Your tournament ${tournamentName} has new match schedule changes.`;
+    else if (messageType === "TOURNAMENT_CANCELLED")
+        return `Your tournament ${tournamentName} was cancelled.`;
+    else if (messageType === "TOURNAMENT_STARTED")
+        return `Your tournament ${tournamentName} has just started.`;
+    else (messageType === "TOURNAMENT_ENDED")
+    return `Your tournament ${tournamentName} has new match schedule changes.`;
+}
+
+// used for MATCH_SCHEDULE_CHANGES, TOURNAMENT_CANCELLED, TOURNAMENT_STARTED, TOURNAMENT_ENDED
+async function notifyParticipantsAboutTournamentChange(
+    tournamentId: number,
+    messageType: MessageType) {
+    const tournamentType = await TournamentRepository.getTournamentType(tournamentId);
+    const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+
+    if (!tournamentType || !tournamentName) {
+        return;
+    }
+
+    const participants = await ParticipantRepository.getApprovedParticipantsInfoAll(tournamentId);
+
+    for (const participant of participants) {
+        const receiverId = tournamentType.isTeamTournament
+            ? participant.team?.leaderId
+            : participant.user?.id;
+
+        if (receiverId) {
+            await InboxRepository.createMessage(
+                receiverId,
+                messageType,
+                determineTournamentChangeMessage(messageType, tournamentName))
+        }
+    }
+}
+
+async function notifyParticipantsScheduleChange(tournamentId: number) {
+    await notifyParticipantsAboutTournamentChange(tournamentId, "MATCH_SCHEDULE_CHANGES");
+}
+
+async function notifyParticipantsTournamentStarted(tournamentId: number) {
+    await notifyParticipantsAboutTournamentChange(tournamentId, "TOURNAMENT_STARTED");
+}
+
+async function notifyParticipantsTournamentCancelled(tournamentId: number) {
+    await notifyParticipantsAboutTournamentChange(tournamentId, "TOURNAMENT_CANCELLED");
+}
+
+async function notifyParticipantsTournamentEnded(tournamentId: number) {
+    await notifyParticipantsAboutTournamentChange(tournamentId, "TOURNAMENT_ENDED");
+}
+
+async function notifyPendingTournamentJoinRequest(tournamentName: string, receiverId: number) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.ACCEPTED_TO_TOURNAMENT,
+        `Your tournament request to join ${tournamentName} has been accepted.`,
+    );
+}
+
+// with team tournaments the team leader is the receiver
+async function notifyAcceptedToTournament(receiverId: number, tournamentName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.ACCEPTED_TO_TOURNAMENT,
+        `Your tournament request to join ${tournamentName} has been accepted.`,
+    );
+}
+
+async function notifyRejectedFromTournament(receiverId: number, tournamentName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.REJECTED_FROM_TOURNAMENT,
+        `Your tournament request to join ${tournamentName} has been rejected.`,
+    );
+}
+
 async function handleGetInbox(userId: number) {
     const messages = await InboxRepository.listByReceiver(userId);
 
@@ -129,6 +211,13 @@ export {
     notifyTournamentPendingApproval,
     notifyTournamentApproved,
     notifyTournamentRejected,
+    notifyParticipantsScheduleChange,
+    notifyParticipantsTournamentStarted,
+    notifyParticipantsTournamentCancelled,
+    notifyParticipantsTournamentEnded,
+    notifyPendingTournamentJoinRequest,
+    notifyAcceptedToTournament,
+    notifyRejectedFromTournament,
     handleGetInbox,
     handleMarkSeen,
     handleGetUnreadCount,

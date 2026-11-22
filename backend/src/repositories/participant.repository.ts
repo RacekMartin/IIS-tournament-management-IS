@@ -15,4 +15,48 @@ async function updateJoinRequestState(tournamentId: number, participantId: numbe
     return participant;
 }
 
-export { updateJoinRequestState };
+// used to get actual userIds, either of individual users or team leaderIds
+async function getApprovedParticipantsInfoAll(tournamentId: number) {
+    return await db.participant.findMany({
+        where: {
+            tournamentId,
+            joinRequestState: "APPROVED"
+        },
+        select: {
+            user: {
+                select: {
+                    id: true
+                }
+            },
+            team: {
+                select: {
+                    leaderId: true
+                }
+            }
+        }
+    });
+}
+
+async function getApprovedParticipantsInfoSingle(tournamentId: number, participantId: number) {
+    return await db.participant.findFirst({
+        where: {
+            tournamentId,
+            participantId,
+            joinRequestState: "APPROVED"
+        },
+        select: {
+            user: {
+                select: {
+                    id: true
+                }
+            },
+            team: {
+                select: {
+                    leaderId: true
+                }
+            }
+        }
+    });
+}
+
+export { updateJoinRequestState, getApprovedParticipantsInfoAll, getApprovedParticipantsInfoSingle };

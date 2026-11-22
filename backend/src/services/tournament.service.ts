@@ -12,6 +12,7 @@ import * as TournamentRepository from '../repositories/tournament.repository.js'
 import * as ParticipantRepository from '../repositories/participant.repository.js';
 import * as UserRepository from '../repositories/user.repository.js';
 import * as InboxService from './inbox.service.js';
+import * as TeamRepository from '../repositories/team.repository.js';
 
 const MINIMUM_TEAM_SIZE = 2;
 
@@ -124,6 +125,22 @@ async function handleRequestJoinUser(tournamentId: number, userId: number) {
         if (!participantReq) {
             throw new ServerError('unable to create participation request');
         }
+
+        if (data.autoApproveOn) {   // with autoapprove on only the user who made the request will be messaged
+            const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+            if (tournamentName) {
+                await InboxService.notifyAcceptedToTournament(userId, tournamentName);
+            }
+        } else {    // with autoapprove off only the tournament organizer and creator get messaged 
+            const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+            const ids = await TournamentRepository.getTournamentOrganizerAndCreator(tournamentId);
+
+            if (!ids || !tournamentName) return;
+
+            await InboxService.notifyPendingTournamentJoinRequest(tournamentName, ids.creatorId);
+            if (ids.organizerId) await InboxService.notifyPendingTournamentJoinRequest(tournamentName, ids.organizerId);
+        }
+
         return participantReq;
     } catch (error) {
         if (error instanceof PrismaClientKnownRequestError &&
@@ -158,6 +175,24 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
         if (!participantReq) {
             throw new ServerError('unable to create participation request');
         }
+        if (data.autoApproveOn) {   // with autoapprove on only the user who made the request will be messaged
+            const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+            const teamLeaderId = (await TeamRepository.getTeamLeaderId(teamId))?.leaderId;
+
+            if (tournamentName && teamLeaderId) {
+                await InboxService.notifyAcceptedToTournament(teamLeaderId, tournamentName);
+            }
+
+        } else {    // with autoapprove off only the tournament organizer and creator get messaged 
+            const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+            const ids = await TournamentRepository.getTournamentOrganizerAndCreator(tournamentId);
+
+            if (!ids || !tournamentName) return;
+
+            await InboxService.notifyPendingTournamentJoinRequest(tournamentName, ids.creatorId);
+            if (ids.organizerId) await InboxService.notifyPendingTournamentJoinRequest(tournamentName, ids.organizerId);
+        }
+
     } catch (error) {
         if (error instanceof PrismaClientKnownRequestError &&
             error.code === "P2002"
@@ -170,7 +205,17 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
 }
 
 async function handleGenerateTournamentBracket(tournamentId: number) {
-    return TournamentRepository.generateBracket(tournamentId);
+    const updatedBracket = await TournamentRepository.generateBracket(tournamentId);
+
+    // the score is already saved at this point, a failed notification
+    // should not turn the whole request into an error
+    try {
+        await InboxService.notifyParticipantsScheduleChange(tournamentId);
+    } catch (error) {
+        console.error(`failed to send schedule change notifications for tournament ${tournamentId}`, error);
+    }
+
+    return updatedBracket;
 }
 
 async function handleUpdateTournament(tournamentId: number, dataToUpdate: TournamentUpdateInput) {
@@ -192,7 +237,19 @@ async function handleUpdateTournament(tournamentId: number, dataToUpdate: Tourna
         }
     }
 
-    return TournamentRepository.update(tournamentId, dataToUpdate);
+    const updatedTournament = await TournamentRepository.update(tournamentId, dataToUpdate);
+
+    // if the tournament state was updated, inbox messages need to be sent
+    if (dataToUpdate.state !== undefined) {
+        if (dataToUpdate.state === "CANCELLED")
+            await InboxService.notifyParticipantsTournamentCancelled(tournamentId);
+        else if (dataToUpdate.state === "IN_PROGRESS")
+            await InboxService.notifyParticipantsTournamentStarted(tournamentId);
+        else if (dataToUpdate.state === "ENDED")
+            await InboxService.notifyParticipantsTournamentEnded(tournamentId);
+    }
+
+    return updatedTournament;
 }
 
 async function handleUpdateTournamentApproval(tournamentId: number, permissionRequestState: RequestState) {
@@ -233,12 +290,33 @@ async function handleUpdateTournamentOrganizer(tournamentId: number, organizerId
 }
 
 async function handleUpdateJoinRequestState(tournamentId: number, participantId: number, joinRequestState: RequestState) {
-    if (!await TournamentRepository.getSummaryById(tournamentId)) {
+
+    const isTeamTournament = (await TournamentRepository.getTournamentType(tournamentId))?.isTeamTournament;
+    const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+
+    if (isTeamTournament === undefined || tournamentName === undefined) {
         throw new NotFoundError('tournament not found');
     }
 
     try {
-        return await ParticipantRepository.updateJoinRequestState(tournamentId, participantId, joinRequestState);
+        const data = await ParticipantRepository.updateJoinRequestState(tournamentId, participantId, joinRequestState);
+        const participantInfo = (await ParticipantRepository.getApprovedParticipantsInfoSingle(tournamentId, participantId));
+
+        if (joinRequestState === "APPROVED") {
+            if (participantInfo?.team?.leaderId) {
+                await InboxService.notifyAcceptedToTournament(participantInfo.team.leaderId, tournamentName);
+            } else if (participantInfo?.user?.id) {
+                await InboxService.notifyAcceptedToTournament(participantInfo.user.id, tournamentName);
+            }
+        } else if (joinRequestState === "REJECTED") {
+            if (participantInfo?.team?.leaderId) {
+                await InboxService.notifyRejectedFromTournament(participantInfo.team.leaderId, tournamentName);
+            } else if (participantInfo?.user?.id) {
+                await InboxService.notifyRejectedFromTournament(participantInfo.user.id, tournamentName);
+            }
+        }
+
+        return data;
     } catch (error) {
         throw error;
     }
