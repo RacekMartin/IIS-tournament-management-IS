@@ -1,15 +1,10 @@
 # IIS project documentation
 
 ## Data model
-
-ER diagram (also in `doc.html`):
-
 ![ER diagram](docs_images/er.png)
 
 
 ## Use Case Diagram
-
-Use Case diagram (also in `doc.html`):
 
 ![Use Case diagram](docs_images/uc.png)
 
