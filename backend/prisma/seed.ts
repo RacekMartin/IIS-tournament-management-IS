@@ -163,6 +163,7 @@ const seed = async () => {
       state: TournamentState.CREATED,
       autoApproveOn: false,
       creatorId: petra.id,
+      organizerId: tomas.id,
     },
   });
 
