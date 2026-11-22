@@ -23,7 +23,7 @@ async function handleUpdateMatchScore(
     // the score is already saved at this point, a failed notification
     // should not turn the whole request into an error
     try {
-        await InboxService.notifyParticipantsAboutScheduleChange(tournamentId);
+        await InboxService.notifyParticipantsScheduleChange(tournamentId);
     } catch (error) {
         console.error(`failed to send schedule change notifications for tournament ${tournamentId}`, error);
     }

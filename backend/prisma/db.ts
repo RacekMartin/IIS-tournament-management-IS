@@ -21,7 +21,8 @@ if (!connectionString) {
 	);
 }
 
-const adapter = new PrismaPg({ connectionString });
+//! REMOVE MAX 1 before deploy !!!!!
+const adapter = new PrismaPg({ connectionString, max: 1});
 
 export const db = new PrismaClient({
 	log: [{ emit: "event", level: "query" }],

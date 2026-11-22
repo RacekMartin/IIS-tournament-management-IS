@@ -17,20 +17,20 @@ enum MessageType {
   // Users
   ACCEPTED_TO_TEAM
   REMOVED_FROM_TEAM
-  MATCH_SCHEDULE_CHANGES // todo - change to match schedule changes?
+  MATCH_SCHEDULE_CHANGES
 
   // Accounts
   PROMOTED_TO_TEAM_LEADER
   PROMOTED_TO_ADMIN
 
   // Tournament life cycle
-  TOURNAMENT_CREATED // todo - to all the users (new tournament - come and join if you want to)
+  TOURNAMENT_CREATED
   TOURNAMENT_PENDING_APPROVAL
   TOURNAMENT_APPROVED
   TOURNAMENT_REJECTED
-  TOURNAMENT_CANCELLED // todo - participants
-  TOURNAMENT_STARTED // todo - participants
-  TOURNAMENT_ENDED // todo - participants
+  TOURNAMENT_CANCELLED
+  TOURNAMENT_STARTED 
+  TOURNAMENT_ENDED
 
   // Teams and individuals registration
   REGISTRATION_PENDING // to creator and organizer for new registrations if the autoapprove is not set

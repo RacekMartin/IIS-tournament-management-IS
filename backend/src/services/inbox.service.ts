@@ -88,15 +88,22 @@ async function notifyTournamentRejected(receiverId: number, tournamentName: stri
     );
 }
 
-async function notifyTournamentScheduleChange(receiverId: number, tournamentName: string) {
-    return InboxRepository.createMessage(
-        receiverId,
-        MessageType.MATCH_SCHEDULE_CHANGES,
-        `Your tournament ${tournamentName} has new match schedule changes.`,
-    );
+// used for MATCH_SCHEDULE_CHANGES, TOURNAMENT_CANCELLED, TOURNAMENT_STARTED, TOURNAMENT_ENDED
+function determineTournamentChangeMessage(messageType: MessageType, tournamentName: string) {
+    if (messageType === "MATCH_SCHEDULE_CHANGES")
+        return `Your tournament ${tournamentName} has new match schedule changes.`;
+    else if (messageType === "TOURNAMENT_CANCELLED")
+        return `Your tournament ${tournamentName} was cancelled.`;
+    else if (messageType === "TOURNAMENT_STARTED")
+        return `Your tournament ${tournamentName} has just started.`;
+    else (messageType === "TOURNAMENT_ENDED")
+    return `Your tournament ${tournamentName} has new match schedule changes.`;
 }
 
-async function notifyParticipantsAboutScheduleChange(tournamentId: number) {
+// used for MATCH_SCHEDULE_CHANGES, TOURNAMENT_CANCELLED, TOURNAMENT_STARTED, TOURNAMENT_ENDED
+async function notifyParticipantsAboutTournamentChange(
+    tournamentId: number,
+    messageType: MessageType) {
     const tournamentType = await TournamentRepository.getTournamentType(tournamentId);
     const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
 
@@ -112,9 +119,28 @@ async function notifyParticipantsAboutScheduleChange(tournamentId: number) {
             : participant.user?.id;
 
         if (receiverId) {
-            await notifyTournamentScheduleChange(receiverId, tournamentName);
+            await InboxRepository.createMessage(
+                receiverId,
+                messageType,
+                determineTournamentChangeMessage(messageType, tournamentName))
         }
     }
+}
+
+async function notifyParticipantsScheduleChange(tournamentId: number) {
+    await notifyParticipantsAboutTournamentChange(tournamentId, "MATCH_SCHEDULE_CHANGES");
+}
+
+async function notifyParticipantsTournamentStarted(tournamentId: number) {
+    await notifyParticipantsAboutTournamentChange(tournamentId, "TOURNAMENT_STARTED");
+}
+
+async function notifyParticipantsTournamentCancelled(tournamentId: number) {
+    await notifyParticipantsAboutTournamentChange(tournamentId, "TOURNAMENT_CANCELLED");
+}
+
+async function notifyParticipantsTournamentEnded(tournamentId: number) {
+    await notifyParticipantsAboutTournamentChange(tournamentId, "TOURNAMENT_ENDED");
 }
 
 async function handleGetInbox(userId: number) {
@@ -160,7 +186,10 @@ export {
     notifyTournamentPendingApproval,
     notifyTournamentApproved,
     notifyTournamentRejected,
-    notifyParticipantsAboutScheduleChange,
+    notifyParticipantsScheduleChange,
+    notifyParticipantsTournamentStarted,
+    notifyParticipantsTournamentCancelled,
+    notifyParticipantsTournamentEnded,
     handleGetInbox,
     handleMarkSeen,
     handleGetUnreadCount,
