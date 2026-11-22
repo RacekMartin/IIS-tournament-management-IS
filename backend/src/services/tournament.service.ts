@@ -170,7 +170,29 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
 }
 
 async function handleGenerateTournamentBracket(tournamentId: number) {
-    return TournamentRepository.generateBracket(tournamentId);
+    const updatedBracket = TournamentRepository.generateBracket(tournamentId);
+
+    const isTeamTournament = (await TournamentRepository.getTournamentType(tournamentId))?.isTeamTournament;
+    const tournamentName = (await TournamentRepository.getTournamentName(tournamentId))?.name;
+
+    // if the tournament info needed for inbox message sending could not be retrieved, atleast update the bracket itself
+    // without sending the message
+    if (!isTeamTournament || !tournamentName) {
+        return updatedBracket;
+    }
+
+    let participants = await ParticipantRepository.getApprovedParticipantsInfo(tournamentId);
+    if (!participants) {
+        throw new NotFoundError('unable to fetch tournament participants');
+    }
+
+    participants.forEach(participant => {
+        const receiverId = isTeamTournament ? participant.team?.leaderId : participant.user?.id
+        if (receiverId) {
+            InboxService.notifyTournamentScheduleChange(receiverId, tournamentName);
+        }
+    });
+
 }
 
 async function handleUpdateTournament(tournamentId: number, dataToUpdate: TournamentUpdateInput) {

@@ -495,6 +495,28 @@ async function getTournamentJoinInfo(tournamentId: number) {
     return tournament;
 }
 
+async function getTournamentType(tournamentId: number) {
+    return await db.tournament.findFirst({
+        where: {
+            id: tournamentId
+        },
+        select: {
+            isTeamTournament: true
+        }
+    });
+}
+
+async function getTournamentName(tournamentId: number) {
+    return await db.tournament.findFirst({
+        where: {
+            id: tournamentId
+        },
+        select: {
+            name: true
+        }
+    });
+}
+
 async function getTournamentOrganizerId(tournamentId: number) {
     const organizerId = await db.tournament.findFirst({
         where: {
@@ -522,5 +544,7 @@ export {
     createTeamParticipantionRequest,
     getTournamentAccess,
     generateBracket,
-    getTournamentOrganizerId
+    getTournamentOrganizerId,
+    getTournamentType,
+    getTournamentName,
 };

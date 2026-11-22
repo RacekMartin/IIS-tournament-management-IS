@@ -12,7 +12,7 @@ export interface TeamCreateData {
     creatorId: number; // leaderId = creatorId
     memberIds: number[];
     // from tournament table
-    autoApproveOn: boolean; 
+    autoApproveOn: boolean;
 }
 
 type TeamUpdateData = {
@@ -247,9 +247,11 @@ async function getUserTeamInTournament(userId: number, tournamentId: number) {
         where: {
             userId: userId,
             joinRequestState: RequestState.APPROVED,
-            team: { tournamentId: tournamentId,
-                    isDeleted: false,
-                    participations: { some: { joinRequestState: { not: RequestState.REJECTED } } } },
+            team: {
+                tournamentId: tournamentId,
+                isDeleted: false,
+                participations: { some: { joinRequestState: { not: RequestState.REJECTED } } }
+            },
         },
         select: { teamId: true },
     });
