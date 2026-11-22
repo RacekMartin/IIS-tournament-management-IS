@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../contexts/AuthContext.js";
 import type { CurrentUser, User, UserStat } from "../models/user.js";
 import { deleteUser, getUser, getUserStats, promoteUserToAdmin, updateUser } from "../services/userApi.js";
 
 type Confirmation = { message: string; action: () => void } | null;
 
 export function useProfileViewModel(userId: string | undefined, currentUser: CurrentUser | null) {
+  const { makeProtectedApiRequest } = useAuth();
   const [user, setUser] = useState<User | null>(null);
   const [stats, setStats] = useState<UserStat[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +54,7 @@ export function useProfileViewModel(userId: string | undefined, currentUser: Cur
   const saveEdit = async () => {
     if (!user) return;
     try {
-      setUser(await updateUser(user.id, draft));
+      setUser(await updateUser(user.id, draft, makeProtectedApiRequest));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
     }
@@ -63,7 +65,7 @@ export function useProfileViewModel(userId: string | undefined, currentUser: Cur
   const makeAdmin = async () => {
     if (!user) return;
     try {
-      setUser(await promoteUserToAdmin(user.id));
+      setUser(await promoteUserToAdmin(user.id, makeProtectedApiRequest));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
     }
@@ -72,7 +74,7 @@ export function useProfileViewModel(userId: string | undefined, currentUser: Cur
   const removeUser = async () => {
     if (!user) return;
     try {
-      setUser(await deleteUser(user.id));
+      setUser(await deleteUser(user.id, makeProtectedApiRequest));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong");
     }

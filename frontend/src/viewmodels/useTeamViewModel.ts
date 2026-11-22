@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext.js";
 import type { CurrentUser, User } from "../models/user.js";
 import type { MembershipState, Team, TeamJoinRequest, TeamMember } from "../models/team.js";
 import {
@@ -30,6 +31,7 @@ type Options = {
 
 export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options) {
   const navigate = useNavigate();
+  const { makeProtectedApiRequest, makeProtectedRequestOk } = useAuth();
   const currentUserId = currentUser?.id;
 
   const [team, setTeam] = useState<Team | null>(null);
@@ -93,7 +95,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
       setMembershipLoading(true);
       setMembershipError(null);
       try {
-        const result = await getTeamMembership(teamId);
+        const result = await getTeamMembership(teamId, makeProtectedApiRequest);
         if (!cancelled) setMembershipState(result.joinRequestState);
       } catch (cause) {
         if (!cancelled) {
@@ -108,7 +110,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
     return () => {
       cancelled = true;
     };
-  }, [teamId, currentUserId]);
+  }, [teamId, currentUserId, makeProtectedApiRequest]);
 
   const currentTeamId = team?.id;
   const currentTeamLeaderId = team?.leaderId;
@@ -132,7 +134,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
       setJoinRequestsLoading(true);
       setJoinRequestsError(null);
       try {
-        const requests = await getTeamJoinRequests(currentTeamId);
+        const requests = await getTeamJoinRequests(currentTeamId, makeProtectedApiRequest);
         if (!cancelled) setJoinRequests(requests);
       } catch (cause) {
         if (!cancelled) {
@@ -147,7 +149,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
     return () => {
       cancelled = true;
     };
-  }, [currentTeamId, currentTeamLeaderId, currentTeamCreatorId, currentUserId, refreshSignal]);
+  }, [currentTeamId, currentTeamLeaderId, currentTeamCreatorId, currentUserId, refreshSignal, makeProtectedApiRequest]);
 
   useEffect(() => {
     let cancelled = false;
@@ -189,13 +191,13 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
 
     try {
       if (draft.logoFile) {
-        const updated = await uploadTeamLogo(id, draft.logoFile);
+        const updated = await uploadTeamLogo(id, draft.logoFile, makeProtectedApiRequest);
         setTeam((existing) => (existing ? { ...existing, ...updated } : updated));
       }
 
       const description = draft.description.trim() || null;
       if (draft.name.trim() !== team.name || description !== team.description) {
-        const updated = await updateTeam(id, { name: draft.name, description });
+        const updated = await updateTeam(id, { name: draft.name, description }, makeProtectedApiRequest);
         setTeam((existing) => (existing ? { ...existing, ...updated } : updated));
       }
     } catch (cause) {
@@ -214,7 +216,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
       return;
     }
     try {
-      await leaveTeam(Number(teamId));
+      await leaveTeam(Number(teamId), makeProtectedRequestOk);
       navigate("/tournaments", { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Network error");
@@ -226,7 +228,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
     setMembershipSubmitting(true);
     setMembershipError(null);
     try {
-      await requestToJoinTeam(team.id);
+      await requestToJoinTeam(team.id, makeProtectedRequestOk);
       setMembershipState("UNHANDLED");
     } catch (cause) {
       setMembershipError(cause instanceof Error ? cause.message : "Network error");
@@ -242,7 +244,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
     if (!team) return;
     setJoinRequestsError(null);
     try {
-      await updateTeamJoinRequest(team.id, userId, joinRequestState);
+      await updateTeamJoinRequest(team.id, userId, joinRequestState, makeProtectedRequestOk);
       const approved = joinRequests.find((request) => request.userId === userId);
       setJoinRequests((requests) => requests.filter((request) => request.userId !== userId));
       if (approved && joinRequestState === "APPROVED") {
@@ -260,7 +262,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
   const onDeleteTeam = async () => {
     if (!teamId) return;
     try {
-      await deleteTeam(teamId);
+      await deleteTeam(teamId, makeProtectedRequestOk);
       navigate("/tournaments", { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Network error");
@@ -282,7 +284,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
 
     setMemberError(null);
     try {
-      await addTeamMember(team.id, userId);
+      await addTeamMember(team.id, userId, makeProtectedRequestOk);
       setTeamMembers((previous) =>
         previous.some((member) => member.userId === userId)
           ? previous
@@ -296,7 +298,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
   const removeMember = async (userId: number) => {
     if (!team) return;
     try {
-      await removeTeamMember(team.id, userId);
+      await removeTeamMember(team.id, userId, makeProtectedRequestOk);
       setTeamMembers((previous) => previous.filter((member) => member.userId !== userId));
     } catch (cause) {
       setMemberError(cause instanceof Error ? cause.message : "Network error");
@@ -306,7 +308,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
   const onMakeLeader = async (userId: number) => {
     if (!team) return;
     try {
-      await makeTeamLeader(team.id, userId);
+      await makeTeamLeader(team.id, userId, makeProtectedRequestOk);
       setTeam((previous) => (previous ? { ...previous, leaderId: userId } : previous));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Network error");

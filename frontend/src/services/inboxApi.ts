@@ -1,6 +1,5 @@
 import type { InboxMessage, RawInboxMessage } from "../models/inbox.js";
-
-type ProtectedApiRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+import type { ProtectedApiRequest } from "./apiClient.js";
 
 const LOWERCASE_TITLE_WORDS = new Set(["to", "from", "of", "for", "and", "the"]);
 
@@ -34,5 +33,5 @@ export function markInboxMessageSeen(
   id: string,
   request: ProtectedApiRequest,
 ): Promise<{ unreadCount: number }> {
-  return request(`messages/${encodeURIComponent(id)}/seen`, { method: "PATCH" });
+  return request<{ unreadCount: number }>(`messages/${encodeURIComponent(id)}/seen`, { method: "PATCH" });
 }
