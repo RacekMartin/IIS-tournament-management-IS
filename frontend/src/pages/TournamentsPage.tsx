@@ -75,9 +75,7 @@ export default function TournamentsPage() {
 
         <section className="tournament-section">
           <h2>All tournaments</h2>
-          {vm.loading ? (
-            <p className="view__empty">Loading tournaments…</p>
-          ) : vm.error ? (
+          {vm.error ? (
             <p className="view__empty" role="alert">
               {vm.error}
             </p>

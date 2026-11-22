@@ -3,11 +3,11 @@ import { Plus, UserMinus } from "lucide-react";
 import FormModal from "../forms/FormModal.js";
 import { Button, IconButton } from "../ui.js";
 import type { User } from "../../models/user.js";
+import { useCreateTeamViewModel } from "../../viewmodels/useCreateTeamViewModel.js";
 import "../forms/forms.css";
 
 type CreateTeamFormProps = {
-  users: User[]; // users offered in the member search
-  currentUserId: number | undefined;
+  tournamentId: number;
   teamSize: number; // max members of the team including the creator
   onClose: () => void;
 };
@@ -17,11 +17,11 @@ function fullName(user: User): string {
 }
 
 export default function CreateTeamForm({
-  users,
-  currentUserId,
+  tournamentId,
   teamSize,
   onClose,
 }: CreateTeamFormProps) {
+  const vm = useCreateTeamViewModel({ tournamentId });
   const [search, setSearch] = useState<string>("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
@@ -31,8 +31,10 @@ export default function CreateTeamForm({
 
   // Search for everybody except the creator
   const searchText = search.trim().toLowerCase();
-  const shownUsers = users.filter((user) => {
-    if (user.id === currentUserId) return false;
+  const shownUsers = vm.users.filter((user) => {
+    if (user.id === vm.currentUserId){
+      return false;
+    } 
     return fullName(user).toLowerCase().includes(searchText);
   });
 
@@ -46,7 +48,7 @@ export default function CreateTeamForm({
 
   return (
     <FormModal title="Create team" onClose={onClose}>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
+      <form className="form" onSubmit={(event) => void vm.handleSubmit(event, selectedIds)}>
         <label className="form-field">
           <span className="form-label">
             Name
@@ -93,6 +95,8 @@ export default function CreateTeamForm({
             }}
           />
 
+          {vm.usersError && <p className="modal__limit" role="alert">{vm.usersError}</p>}
+
           <div className="form-user-list">
             {shownUsers.length === 0 ? (
               <p className="modal__empty">No users match your search.</p>
@@ -131,10 +135,16 @@ export default function CreateTeamForm({
             )}
           </div>
         </div>
+
+        {vm.error && <p className="modal__limit" role="alert">{vm.error}</p>}
+
         <div className="form-actions">
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit">Create</Button>
+          <Button type="submit" disabled={vm.submitting}>
+            {vm.submitting ? "Creating…" : "Create"}
+          </Button>
         </div>
+
       </form>
     </FormModal>
   );

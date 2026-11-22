@@ -9,11 +9,11 @@ export function useTournamentsViewModel() {
   const isAdmin = currentUser !== null && currentUser.isAdmin;
 
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState<string>("");
   const [stateFilter, setStateFilter] = useState<string>("");
+
   const [pendingTournaments, setPendingTournaments] = useState<Tournament[]>([]);
   const [pendingError, setPendingError] = useState<string | null>(null);
 
@@ -29,7 +29,6 @@ export function useTournamentsViewModel() {
     let cancelled = false;
 
     async function loadTournaments() {
-      setLoading(true);
       setError(null);
       try {
         const result = await getTournaments(search, stateFilter);
@@ -40,16 +39,12 @@ export function useTournamentsViewModel() {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Something went wrong");
         }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
       }
     }
 
     void loadTournaments();
 
-    // This hook is triggered consecutively during typin
+    // This hook is triggered consecutively during typing
     // When typing too fast, letters can get mixed up or arrive late
     // This ensures that latter that arrived late gets cancelled
     return () => {
@@ -120,7 +115,6 @@ export function useTournamentsViewModel() {
 
   return {
     tournaments,
-    loading,
     error,
     search,
     setSearch,
