@@ -47,18 +47,6 @@ tournamentRouter.get(
     TournamentController.listUnapprovedParticipants,
 );
 
-// To fetch only: CREATED, IN_PROGRESS, ENDED, CANCELLED torunaments
-tournamentRouter.get(
-    '/:tornamentState',
-    TournamentController.getTournament
-);
-
-// To fetch only:  APPROVED, REJECTED, UNHANDLED torunaments
-tournamentRouter.get(
-    '/:tornamentRequestState',
-    TournamentController.getTournament
-);
-
 // user wants to join a user-only tournament
 tournamentRouter.post(
     '/:tournamentId/request-join-user',
@@ -81,7 +69,7 @@ tournamentRouter.post(
     TournamentController.generateTournamentBracket
 );
 
-// Fetch tournament participants (teams or users) based on join request state
+// Tournament creator approves/rejects participants join request
 tournamentRouter.patch(
     '/:tournamentId/participants/join-request-state',
     authenticationMiddleware,
