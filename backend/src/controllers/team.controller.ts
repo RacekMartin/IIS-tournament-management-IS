@@ -230,7 +230,7 @@ async function deleteTeam(req: Request<{ teamId: string }>, res: Response, next:
 
     try {
         await TeamService.handleDeleteTeam(paramsValidationResult.data.teamId);
-        return res.status(204).send();
+        return res.status(200).send({ data: null });
     } catch (error) {
         return next(error);
     }
@@ -301,7 +301,7 @@ async function removeMember(req: Request<{ teamId: string; userId: string }>, re
             paramsValidationResult.data.teamId,
             paramsValidationResult.data.userId,
         );
-        return res.status(204).send();
+        return res.status(200).send({ data: null });
     } catch (error) {
         return next(error);
     }

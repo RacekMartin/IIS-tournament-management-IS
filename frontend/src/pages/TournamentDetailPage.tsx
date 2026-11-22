@@ -1,5 +1,5 @@
 import { ArrowLeft, CalendarDays, GitFork, LogIn, Pencil, Play, UserPlus, X } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../layout/PageHeader.js";
 import ApprovedParticipantsList from "../components/tournament/ApprovedParticipantsList.js";
 import AssignOrganizerForm from "../components/tournament/AssignOrganizerForm.js";
@@ -30,6 +30,7 @@ function formatStatus(status: TournamentState | TournamentRequestState): string 
 
 export default function TournamentDetailPage() {
   const { tournamentId } = useParams<{ tournamentId: string }>();
+  const navigate = useNavigate();
   const {
     currentUser,
     tournament,
@@ -324,6 +325,8 @@ export default function TournamentDetailPage() {
                 leavingTeamId={leavingTeamId}
                 onRequestJoinTeam={(teamId) => void handleRequestJoinTeam(teamId)}
                 onLeaveTeam={(teamId) => void handleLeaveTournamentTeam(teamId)}
+                onTeamClick={(teamId) => navigate("/team/" + teamId)}
+                onUserClick={(userId) => navigate("/profile/" + userId)}
               />
 
               {hasOrganizerRights && (
@@ -340,6 +343,8 @@ export default function TournamentDetailPage() {
                     <UnapprovedParticipantsList
                       participants={unapprovedParticipants}
                       onUpdateJoinRequestStatus={handleUpdateJoinRequestStatus}
+                      onTeamClick={(teamId) => navigate("/team/" + teamId)}
+                      onUserClick={(userId) => navigate("/profile/" + userId)}
                     />
                   )}
                 </div>

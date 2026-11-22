@@ -1,22 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext.js";
 import type { CurrentUser, User } from "../models/user.js";
 import type { MembershipState, Team, TeamJoinRequest, TeamMember } from "../models/team.js";
-import {
-  addTeamMember,
-  deleteTeam,
-  getTeam,
-  getTeamJoinRequests,
-  getTeamMembership,
-  getUsers,
-  leaveTeam,
-  makeTeamLeader,
-  removeTeamMember,
-  requestToJoinTeam,
-  updateTeam,
-  updateTeamJoinRequest,
-  uploadTeamLogo,
-} from "../services/teamApi.js";
+import { getTeam, getUsers } from "../services/teamApi.js";
 
 type Confirmation = { message: string; action: () => void } | null;
 
@@ -30,6 +17,7 @@ type Options = {
 
 export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options) {
   const navigate = useNavigate();
+  const { makeProtectedApiRequest } = useAuth();
   const currentUserId = currentUser?.id;
 
   const [team, setTeam] = useState<Team | null>(null);
@@ -93,7 +81,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
       setMembershipLoading(true);
       setMembershipError(null);
       try {
-        const result = await getTeamMembership(teamId);
+        const result = await makeProtectedApiRequest<{ joinRequestState: MembershipState }>(`team/${encodeURIComponent(String(teamId))}/membership`, {});
         if (!cancelled) setMembershipState(result.joinRequestState);
       } catch (cause) {
         if (!cancelled) {
@@ -108,7 +96,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
     return () => {
       cancelled = true;
     };
-  }, [teamId, currentUserId]);
+  }, [teamId, currentUserId, makeProtectedApiRequest]);
 
   const currentTeamId = team?.id;
   const currentTeamLeaderId = team?.leaderId;
@@ -132,7 +120,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
       setJoinRequestsLoading(true);
       setJoinRequestsError(null);
       try {
-        const requests = await getTeamJoinRequests(currentTeamId);
+        const requests = await makeProtectedApiRequest<TeamJoinRequest[]>(`team/${encodeURIComponent(String(currentTeamId))}/join-requests`, {});
         if (!cancelled) setJoinRequests(requests);
       } catch (cause) {
         if (!cancelled) {
@@ -147,7 +135,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
     return () => {
       cancelled = true;
     };
-  }, [currentTeamId, currentTeamLeaderId, currentTeamCreatorId, currentUserId, refreshSignal]);
+  }, [currentTeamId, currentTeamLeaderId, currentTeamCreatorId, currentUserId, refreshSignal, makeProtectedApiRequest]);
 
   useEffect(() => {
     let cancelled = false;
@@ -189,13 +177,19 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
 
     try {
       if (draft.logoFile) {
-        const updated = await uploadTeamLogo(id, draft.logoFile);
+        const formData = new FormData();
+        formData.append("logo", draft.logoFile);
+        const updated = await makeProtectedApiRequest<Team>(`team/${encodeURIComponent(String(id))}/logo`, { method: "POST", body: formData });
         setTeam((existing) => (existing ? { ...existing, ...updated } : updated));
       }
 
       const description = draft.description.trim() || null;
       if (draft.name.trim() !== team.name || description !== team.description) {
-        const updated = await updateTeam(id, { name: draft.name, description });
+        const updated = await makeProtectedApiRequest<Team>(`team/${encodeURIComponent(String(id))}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: draft.name, description }),
+        });
         setTeam((existing) => (existing ? { ...existing, ...updated } : updated));
       }
     } catch (cause) {
@@ -214,7 +208,11 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
       return;
     }
     try {
-      await leaveTeam(Number(teamId));
+      await makeProtectedApiRequest<null>("team/leave", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teamId: Number(teamId) }),
+      });
       navigate("/tournaments", { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Network error");
@@ -226,7 +224,11 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
     setMembershipSubmitting(true);
     setMembershipError(null);
     try {
-      await requestToJoinTeam(team.id);
+      await makeProtectedApiRequest<null>("team/request-join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teamId: team.id }),
+      });
       setMembershipState("UNHANDLED");
     } catch (cause) {
       setMembershipError(cause instanceof Error ? cause.message : "Network error");
@@ -242,7 +244,11 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
     if (!team) return;
     setJoinRequestsError(null);
     try {
-      await updateTeamJoinRequest(team.id, userId, joinRequestState);
+      await makeProtectedApiRequest<unknown>(`team/${encodeURIComponent(String(team.id))}/join-requests/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ joinRequestState }),
+      });
       const approved = joinRequests.find((request) => request.userId === userId);
       setJoinRequests((requests) => requests.filter((request) => request.userId !== userId));
       if (approved && joinRequestState === "APPROVED") {
@@ -260,7 +266,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
   const onDeleteTeam = async () => {
     if (!teamId) return;
     try {
-      await deleteTeam(teamId);
+      await makeProtectedApiRequest<null>(`team/${encodeURIComponent(String(teamId))}`, { method: "DELETE" });
       navigate("/tournaments", { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Network error");
@@ -282,7 +288,11 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
 
     setMemberError(null);
     try {
-      await addTeamMember(team.id, userId);
+      await makeProtectedApiRequest<unknown>(`team/${encodeURIComponent(String(team.id))}/add-members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
       setTeamMembers((previous) =>
         previous.some((member) => member.userId === userId)
           ? previous
@@ -296,7 +306,7 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
   const removeMember = async (userId: number) => {
     if (!team) return;
     try {
-      await removeTeamMember(team.id, userId);
+      await makeProtectedApiRequest<null>(`team/${encodeURIComponent(String(team.id))}/members/${userId}`, { method: "DELETE" });
       setTeamMembers((previous) => previous.filter((member) => member.userId !== userId));
     } catch (cause) {
       setMemberError(cause instanceof Error ? cause.message : "Network error");
@@ -306,7 +316,11 @@ export function useTeamViewModel({ teamId, currentUser, refreshSignal }: Options
   const onMakeLeader = async (userId: number) => {
     if (!team) return;
     try {
-      await makeTeamLeader(team.id, userId);
+      await makeProtectedApiRequest<unknown>(`team/${encodeURIComponent(String(team.id))}/make-leader`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
       setTeam((previous) => (previous ? { ...previous, leaderId: userId } : previous));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Network error");
