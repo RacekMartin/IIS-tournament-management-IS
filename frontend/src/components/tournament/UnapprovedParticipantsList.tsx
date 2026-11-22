@@ -23,7 +23,7 @@ export default function UnapprovedParticipantsList({
     <ul className="tournament-participants">
       {participants.map((participant) => {
         const isTeam = "teamId" in participant;
-        const participantId = isTeam ? participant.teamId : participant.id;
+        const participantId = participant.participantId;
         const name = isTeam ? participant.name : participant.fullName;
 
         return (
