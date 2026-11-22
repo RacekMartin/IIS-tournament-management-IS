@@ -24,7 +24,7 @@ export async function makeApiRequest<T>(
     );
   }
 
-  if (!body || typeof body !== "object" || !("data" in body)) {
+  if ((!body || typeof body !== "object" || !("data" in body))) {
     throw new ApiError("The server returned an invalid response.", response.status);
   }
 

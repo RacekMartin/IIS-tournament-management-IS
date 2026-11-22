@@ -77,12 +77,12 @@ async function logout(req: Request, res: Response, next: NextFunction) {
     try {
         const refreshToken: string | undefined = req.cookies.refreshToken;
         if (!refreshToken) { // user is basically logged out
-            return res.status(200).send();
+            return res.status(200).send({data: {}});
         }
 
         await AuthService.handleLogout(refreshToken);
 
-        return res.status(200).clearCookie('refreshToken', { path: '/api/v1/auth' }).send();
+        return res.clearCookie('refreshToken', { path: '/api/v1/auth' }).status(200).send({data: {}});
     } catch (error) {
         next(error);
     }

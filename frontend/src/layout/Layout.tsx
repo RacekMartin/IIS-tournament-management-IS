@@ -5,6 +5,7 @@ import UserMenu from "./UserMenu";
 import { useInboxEventsViewModel } from "../viewmodels/useInboxEventsViewModel.js";
 import { useAuth } from "../contexts/AuthContext.js";
 import "./layout.css";
+import { makeApiRequest } from "../services/apiClient.js";
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -16,8 +17,12 @@ export default function Layout() {
   const { unreadCount, setUnreadCount } = useInboxEventsViewModel({
     onNewMessage: () => setRefreshSignal((n) => n + 1),
   });
-  const signOut = () => {
+  const signOut = async () => {
     clearAuth();
+    await makeApiRequest("/auth/logout", {
+      method: "POST",
+      credentials: "include"
+    });
     navigate("/tournaments");
   };
 
