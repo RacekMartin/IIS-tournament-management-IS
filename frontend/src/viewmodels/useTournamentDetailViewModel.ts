@@ -398,6 +398,10 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
 
         async function loadTeamMemberships() {
             try {
+                if (teamIds.length === 0) {
+                    setTeamMembershipState(null);
+                    return;
+                }
                 const membershipEntries = await Promise.all(
                     teamIds.map(async (teamId) => {
                         const membership = await makeProtectedApiRequest<{
@@ -564,8 +568,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         teamMemberships: currentTeamMembershipState?.memberships ?? {},
         teamMembershipLoading: Boolean(
             teamMembershipKey &&
-                (currentTeamMembershipState?.loading !== false ||
-                    currentTeamMembershipState?.error !== null),
+            (currentTeamMembershipState?.loading !== false ||
+                currentTeamMembershipState?.error !== null),
         ),
         teamMembershipError: currentTeamMembershipState?.error ?? null,
         joiningTeamId,
