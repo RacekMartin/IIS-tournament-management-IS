@@ -3,7 +3,6 @@ import {
   Bracket,
   eliminationRoundName,
   fromRounds,
-  singleElimination,
 } from "react-brackets";
 import type { TournamentDetail, TournamentMatch } from "../../models/tournament.js";
 
@@ -69,9 +68,7 @@ function getMatchEntrant(
 
 function buildStage(tournament: TournamentDetail) {
   const entrants = getEntrants(tournament);
-  if (tournament.matches.length === 0) {
-    return entrants.length >= 2 ? singleElimination(entrants) : null;
-  }
+  if (tournament.matches.length === 0) return null;
 
   const entrantsById = new Map(entrants.map((entrant) => [entrant.id, entrant]));
   const matchesByRound = new Map<number, TournamentMatch[]>();
@@ -143,7 +140,9 @@ export default function TournamentBracket({
   if (!stage) {
     return (
       <p className="view__empty">
-        At least two approved participants are needed to generate a bracket.
+        {tournament.matches.length === 0
+          ? "The bracket has not been generated yet."
+          : "At least two approved participants are needed to generate a bracket."}
       </p>
     );
   }
