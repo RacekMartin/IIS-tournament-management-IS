@@ -472,7 +472,9 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const hasOrganizerRights = Boolean(
         tournament &&
         currentUser &&
-        (currentUser.id === tournament.creatorId || currentUser.id === tournament.organizerId),
+        (currentUser.isAdmin ||
+            currentUser.id === tournament.creatorId ||
+            currentUser.id === tournament.organizerId),
     );
     const unapprovedTournamentId = tournament?.id;
 
