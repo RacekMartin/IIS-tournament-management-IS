@@ -146,8 +146,8 @@ async function notifyParticipantsTournamentEnded(tournamentId: number) {
 async function notifyPendingTournamentJoinRequest(tournamentName: string, receiverId: number) {
     return InboxRepository.createMessage(
         receiverId,
-        MessageType.ACCEPTED_TO_TOURNAMENT,
-        `Your tournament request to join ${tournamentName} has been accepted.`,
+        MessageType.REGISTRATION_PENDING,
+        `Your tournament ${tournamentName} has new join requests.`,
     );
 }
 
