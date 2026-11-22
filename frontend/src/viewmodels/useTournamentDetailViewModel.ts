@@ -30,6 +30,8 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
     const [tournamentStateError, setTournamentStateError] = useState<string | null>(null);
     const [bracketGenerationSubmitting, setBracketGenerationSubmitting] = useState(false);
     const [bracketGenerationError, setBracketGenerationError] = useState<string | null>(null);
+    const [matchScoreSubmitting, setMatchScoreSubmitting] = useState<string | null>(null);
+    const [matchScoreError, setMatchScoreError] = useState<string | null>(null);
     const [teamMembershipState, setTeamMembershipState] = useState<{
         key: string;
         memberships: Record<number, MembershipState>;
@@ -284,6 +286,42 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         }
     };
 
+    const handleUpdateMatchScore = async (
+        round: number,
+        position: number,
+        side: "A" | "B",
+        points: number,
+    ): Promise<boolean> => {
+        if (!tournament) return false;
+
+        const key = `${round}:${position}:${side}`;
+        setMatchScoreSubmitting(key);
+        setMatchScoreError(null);
+
+        try {
+            await makeProtectedApiRequest(
+                `matches/${tournament.id}/${round}/${position}/score`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ side, points }),
+                },
+            );
+            const refreshedTournament = await getTournamentDetail(tournament.id);
+            setTournament(refreshedTournament);
+            return true;
+        } catch (error) {
+            setMatchScoreError(
+                error instanceof Error ? error.message : "Unable to update match score.",
+            );
+            return false;
+        } finally {
+            setMatchScoreSubmitting(null);
+        }
+    };
+
     const handleLeaveTournamentTeam = async (teamId: number) => {
         if (!tournament) return;
 
@@ -520,6 +558,9 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
         bracketGenerationSubmitting,
         bracketGenerationError,
         handleGenerateTournamentBracket,
+        matchScoreSubmitting,
+        matchScoreError,
+        handleUpdateMatchScore,
         teamMemberships: currentTeamMembershipState?.memberships ?? {},
         teamMembershipLoading: Boolean(
             teamMembershipKey &&

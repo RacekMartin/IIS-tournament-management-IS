@@ -65,6 +65,9 @@ export default function TournamentDetailPage() {
     bracketGenerationSubmitting,
     bracketGenerationError,
     handleGenerateTournamentBracket,
+    matchScoreSubmitting,
+    matchScoreError,
+    handleUpdateMatchScore,
     teamMemberships,
     teamMembershipLoading,
     teamMembershipError,
@@ -290,7 +293,17 @@ export default function TournamentDetailPage() {
               <header className="tournament-panel__header">
                 <h2 id="tournament-bracket-title">Tournament bracket</h2>
               </header>
-              <TournamentBracket tournament={tournament} />
+              {matchScoreError && (
+                <p className="tournament-detail__join-error" role="alert">
+                  {matchScoreError}
+                </p>
+              )}
+              <TournamentBracket
+                tournament={tournament}
+                canUpdateScores={hasOrganizerRights}
+                matchScoreSubmitting={matchScoreSubmitting}
+                onUpdateScore={handleUpdateMatchScore}
+              />
             </section>
 
             <section className="tournament-panel" aria-labelledby="participants-title">

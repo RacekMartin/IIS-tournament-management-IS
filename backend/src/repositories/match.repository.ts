@@ -1,6 +1,7 @@
 import { db } from "../../prisma/db.js";
 import { RequestState } from "../generated/prisma/client.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { ConflictError, NotFoundError } from "../errors/errors.js";
 
 async function getMatchesForUser(userId: number) {
     const participantForUser = {
@@ -102,4 +103,32 @@ async function getMatchesForUser(userId: number) {
     };
 }
 
-export { getMatchesForUser };
+async function updateMatchScore(
+    tournamentId: number,
+    round: number,
+    position: number,
+    side: "A" | "B",
+    points: number,
+) {
+    const match = await db.match.findUnique({
+        where: {
+            tournamentId_round_position: { tournamentId, round, position },
+        },
+    });
+
+    if (!match) {
+        throw new NotFoundError("match not found");
+    }
+    if ((side === "A" && match.sideAId === null) || (side === "B" && match.sideBId === null)) {
+        throw new ConflictError("cannot assign a score to an empty match side");
+    }
+
+    return db.match.update({
+        where: {
+            tournamentId_round_position: { tournamentId, round, position },
+        },
+        data: side === "A" ? { sideAPts: points } : { sideBPts: points },
+    });
+}
+
+export { getMatchesForUser, updateMatchScore };

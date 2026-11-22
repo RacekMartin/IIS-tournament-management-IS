@@ -348,12 +348,33 @@
 .tournament-bracket__match-card {
   display: grid;
   gap: 5px;
-  min-width: 190px;
+  min-width: 210px;
   padding: 10px;
   background: var(--primary);
   border: 1px solid rgba(113, 230, 237, .18);
   border-radius: 10px;
   box-shadow: 0 0 18px rgba(113, 230, 237, .06);
+}
+
+.tournament-bracket__match-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tournament-bracket__match-status {
+  padding: 3px 7px;
+  color: var(--accent-cool);
+  background: rgba(113, 230, 237, .08);
+  border: 1px solid rgba(113, 230, 237, .18);
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: .02em;
+  white-space: nowrap;
 }
 
 .tournament-bracket__participant {
@@ -365,12 +386,120 @@
   border-radius: 6px;
 }
 
+button.tournament-bracket__participant {
+  width: 100%;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.tournament-bracket__participant:not(:disabled):hover {
+  background: rgba(113, 230, 237, .1);
+  outline: 1px solid rgba(113, 230, 237, .28);
+}
+
+button.tournament-bracket__participant:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.tournament-bracket__participant-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tournament-bracket__score {
+  flex: none;
+  min-width: 24px;
+  color: var(--accent-cool);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.tournament-bracket__score-editor {
+  display: grid;
+  gap: 6px;
+  padding: 7px 9px;
+  background: var(--primary-dark);
+  border: 1px solid rgba(113, 230, 237, .28);
+  border-radius: 6px;
+}
+
+.tournament-bracket__score-editor label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.tournament-bracket__score-editor input {
+  width: 72px;
+  padding: 5px 7px;
+  border: 1px solid rgba(113, 230, 237, .35);
+  border-radius: 5px;
+  background: var(--primary);
+  color: var(--text);
+  text-align: right;
+}
+
+.tournament-bracket__score-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tournament-bracket__score-actions button {
+  padding: 4px 8px;
+  border: 1px solid rgba(113, 230, 237, .35);
+  border-radius: 5px;
+  background: rgba(113, 230, 237, .08);
+  color: var(--accent-cool);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.tournament-bracket__score-actions button:disabled {
+  cursor: default;
+  opacity: .65;
+}
+
+.tournament-bracket__score-error {
+  color: #ff9bc2;
+  font-size: 11px;
+}
+
 .tournament-bracket__match-meta {
   display: grid;
-  gap: 3px;
-  padding: 5px 3px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+  padding: 7px 3px 1px;
   color: var(--muted);
   font-size: 12px;
+}
+
+.tournament-bracket__match-meta > div {
+  min-width: 0;
+}
+
+.tournament-bracket__match-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.tournament-bracket__match-note {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
 }
 
 .tournament-bracket__connector {
