@@ -171,7 +171,15 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
 
 async function handleGenerateTournamentBracket(tournamentId: number) {
     const updatedBracket = await TournamentRepository.generateBracket(tournamentId);
-    await InboxService.notifyParticipantsAboutScheduleChange(tournamentId);
+
+    // the score is already saved at this point, a failed notification
+    // should not turn the whole request into an error
+    try {
+        await InboxService.notifyParticipantsAboutScheduleChange(tournamentId);
+    } catch (error) {
+        console.error(`failed to send schedule change notifications for tournament ${tournamentId}`, error);
+    }
+
     return updatedBracket;
 }
 
