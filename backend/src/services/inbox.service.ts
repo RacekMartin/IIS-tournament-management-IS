@@ -86,6 +86,14 @@ async function notifyTournamentRejected(receiverId: number, tournamentName: stri
     );
 }
 
+async function notifyTournamentScheduleChange(receiverId: number, tournamentName: string) {
+    return InboxRepository.createMessage(
+        receiverId,
+        MessageType.MATCH_SCHEDULE_CHANGES,
+        `Your tournament ${tournamentName} has new match schedule changes.`,
+    );
+}
+
 async function handleGetInbox(userId: number) {
     const messages = await InboxRepository.listByReceiver(userId);
 
@@ -129,6 +137,7 @@ export {
     notifyTournamentPendingApproval,
     notifyTournamentApproved,
     notifyTournamentRejected,
+    notifyTournamentScheduleChange,
     handleGetInbox,
     handleMarkSeen,
     handleGetUnreadCount,
