@@ -12,7 +12,7 @@ const app = express();
 // app settings
 app.use(cookieParser());
 app.use(cors({
-  origin: "http://localhost:5173", //! NEEDS TO BE UPDATED ONCE WE HAVE ACTUALLY DEPLOYED THE APP
+  origin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
   credentials: true,
 }));
 app.use(express.json());

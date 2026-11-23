@@ -10,7 +10,8 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "NODE_ENV=dev tsx watch src/server.ts",
-    "seed": "NODE_ENV=dev prisma db seed"
+    "seed": "NODE_ENV=dev prisma db seed",
+    "build": "NODE_ENV=production prisma generate"
   },
   "keywords": [],
   "author": "",
