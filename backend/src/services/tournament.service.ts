@@ -146,7 +146,16 @@ async function handleRequestJoinUser(tournamentId: number, userId: number) {
         if (error instanceof PrismaClientKnownRequestError &&
             error.code === "P2002"
         ) {
-            throw new ConflictError("already participating in the tournament")
+            const joinRequestState = (await ParticipantRepository.getTournamentRequestStateUser(tournamentId, userId))?.joinRequestState;
+            if (!joinRequestState)
+                throw new ServerError('unable to determine participation request state');
+
+            if (joinRequestState === "APPROVED")
+                throw new ConflictError("already participating in the tournament");
+            else if (joinRequestState === "REJECTED")
+                throw new ConflictError('your request has already been rejected');
+            else if (joinRequestState === "UNHANDLED")
+                throw new ConflictError('your request is being handled');
         }
 
         throw error;
@@ -197,7 +206,16 @@ async function handleRequestJoinTeam(tournamentId: number, teamId: number) {
         if (error instanceof PrismaClientKnownRequestError &&
             error.code === "P2002"
         ) {
-            throw new ConflictError("already participating in the tournament")
+            const joinRequestState = (await ParticipantRepository.getTournamentRequestStateTeam(tournamentId, teamId))?.joinRequestState;
+            if (!joinRequestState)
+                throw new ServerError('unable to determine participation request state');
+
+            if (joinRequestState === "APPROVED")
+                throw new ConflictError("already participating in the tournament");
+            else if (joinRequestState === "REJECTED")
+                throw new ConflictError('your request has already been rejected');
+            else if (joinRequestState === "UNHANDLED")
+                throw new ConflictError('your request is being handled');
         }
 
         throw error;

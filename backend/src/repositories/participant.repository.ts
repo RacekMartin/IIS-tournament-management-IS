@@ -59,4 +59,34 @@ async function getApprovedParticipantsInfoSingle(tournamentId: number, participa
     });
 }
 
-export { updateJoinRequestState, getApprovedParticipantsInfoAll, getApprovedParticipantsInfoSingle };
+async function getTournamentRequestStateTeam(tournamentId: number, teamId: number) {
+    return await db.participant.findFirst({
+        where: {
+            tournamentId,
+            teamId,
+        },
+        select: {
+            joinRequestState: true
+        }
+    });
+}
+
+async function getTournamentRequestStateUser(tournamentId: number, userId: number) {
+    return await db.participant.findFirst({
+        where: {
+            tournamentId,
+            userId,
+        },
+        select: {
+            joinRequestState: true
+        }
+    });
+}
+
+export {
+    updateJoinRequestState,
+    getApprovedParticipantsInfoAll,
+    getApprovedParticipantsInfoSingle,
+    getTournamentRequestStateTeam,
+    getTournamentRequestStateUser
+};
