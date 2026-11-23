@@ -6,7 +6,7 @@ import { ValidationError } from "../errors/errors.js";
 // disk as "/uploads/teams/<teamId>.<ext>" so the path is stable per team.
 const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+    limits: { fileSize: 4 * 1024 * 1024 }, // Vercel allows less then 5 MB, so lets use 4
 });
 
 const uploadSingleLogo = upload.single("logo");

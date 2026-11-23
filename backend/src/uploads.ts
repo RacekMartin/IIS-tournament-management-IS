@@ -3,7 +3,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The directory where uploaded files are stored
-export const UPLOADS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "uploads");
+//export const UPLOADS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "uploads");
+
+// We are using vercel for depoyment which reads from its disk storage but uploads to /tmp
+const BASE_DIR = process.env.VERCEL
+  ? "/tmp"
+  : join(dirname(fileURLToPath(import.meta.url)), "..");
+
+export const UPLOADS_DIR = join(BASE_DIR, "uploads");
+
 // Ensure the uploads directory exists
 export const TEAM_LOGO_DIR = join(UPLOADS_DIR, "teams");
 
