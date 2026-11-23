@@ -394,12 +394,18 @@ export function useTournamentDetailViewModel(tournamentId: string | undefined) {
 
         const validTeamMembershipKey = teamMembershipKey;
         let cancelled = false;
-        const teamIds = validTeamMembershipKey.split(":")[2]?.split(",").map(Number) ?? [];
+        const teamIds =
+            validTeamMembershipKey.split(":")[2]?.split(",").filter(Boolean).map(Number) ?? [];
 
         async function loadTeamMemberships() {
             try {
                 if (teamIds.length === 0) {
-                    setTeamMembershipState(null);
+                    setTeamMembershipState({
+                        key: validTeamMembershipKey,
+                        memberships: {},
+                        loading: false,
+                        error: null,
+                    });
                     return;
                 }
                 const membershipEntries = await Promise.all(

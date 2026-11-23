@@ -81,6 +81,14 @@ export default function TournamentDetailPage() {
   } = useTournamentDetailViewModel(tournamentId);
 
   const [isCreateTeamOpen, setIsCreateTeamOpen] = useState<boolean>(false);
+  const hasJoinedTournament = tournament
+    ? tournament.isTeamTournament
+      ? Object.values(teamMemberships).some((state) => state === "APPROVED")
+      : tournamentJoinSubmitted ||
+        tournament.participants.some(
+          (participant) => participant.id === currentUser?.id,
+        )
+    : false;
 
   return (
     <>
@@ -119,12 +127,11 @@ export default function TournamentDetailPage() {
                 disabled={
                   !currentUser ||
                   tournamentJoinSubmitting ||
-                  (tournament.isTeamTournament === false &&
-                    (tournamentJoinSubmitted ||
-                      tournament.participants.some(
-                        (participant) =>
-                          "id" in participant && participant.id === currentUser.id,
-                      ))) ||
+                  (tournament.isTeamTournament
+                    ? teamMembershipLoading ||
+                      teamMembershipError !== null ||
+                      hasJoinedTournament
+                    : hasJoinedTournament) ||
                   tournament.maxParticipants === tournament.participants.length
                 }
                 title={!currentUser ? "Sign in to join this tournament" : undefined}
@@ -136,14 +143,9 @@ export default function TournamentDetailPage() {
                   }
                 }}
               >
-                {tournament.isTeamTournament === false && tournamentJoinSubmitting
+                {!tournament.isTeamTournament && tournamentJoinSubmitting
                   ? "Joining…"
-                  : tournament.isTeamTournament === false &&
-                    (tournamentJoinSubmitted ||
-                      tournament.participants.some(
-                        (participant) =>
-                          "id" in participant && participant.id === currentUser?.id,
-                      ))
+                  : hasJoinedTournament
                     ? "Joined"
                     : "Join tournament"}
               </Button>

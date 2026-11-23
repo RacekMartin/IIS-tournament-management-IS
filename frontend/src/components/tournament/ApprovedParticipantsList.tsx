@@ -33,6 +33,10 @@ export default function ApprovedParticipantsList({
     return <p className="view__empty">No approved participants yet.</p>;
   }
 
+  const isMemberOfTeamInTournament = Object.values(teamMemberships).some(
+    (membershipState) => membershipState === "APPROVED",
+  );
+
   return (
     <ul className="tournament-participants">
       {participants.map((participant) => {
@@ -98,15 +102,7 @@ export default function ApprovedParticipantsList({
                       onClick={() => onLeaveTeam(participant.teamId)}
                       size="sm"
                       className="tournament-participants__decline"
-                      disabled={
-                        leavingTeamId === participant.teamId ||
-                        currentUserId === participant.teamLeaderId
-                      }
-                      title={
-                        currentUserId === participant.teamLeaderId
-                          ? "Team leaders cannot leave without transferring leadership"
-                          : undefined
-                      }
+                      disabled={leavingTeamId === participant.teamId}
                     >
                       {leavingTeamId === participant.teamId ? "Leaving…" : "Leave"}
                     </Button>
@@ -123,6 +119,7 @@ export default function ApprovedParticipantsList({
                       disabled={
                         !currentUserId ||
                         joiningTeamId !== null ||
+                        isMemberOfTeamInTournament ||
                         (teamSizeLimit !== null &&
                           participant.currentMemberCount >= teamSizeLimit)
                       }
