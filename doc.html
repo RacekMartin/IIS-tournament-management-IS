@@ -43,13 +43,12 @@
             Výpis, filtrovanie a tvorba turnajov, tvorba tímu, výpis a filtrovanie používateľov
         </dd>
         <dd>Aleš Recman <!-- Nahraďte skutečným jménem a e-mailem autora a popisem činnosti -->
-<<<<<<< HEAD
-            <a href="mailto:xrecmaa00@stud.fit.vutbr.cz">xrecmaa00@stud.fit.vutbr.cz</a> - Správa profilu uživatele
-            (mimo registraci), správa týmu (mimo vytvoření), infobox - SSE a notifikace
-=======
-            <a href="mailto:xrecmaa00@stud.fit.vutbr.cz">xrecmaa00@stud.fit.vutbr.cz</a> - Správa profilu používateľa
-            (okrem registrácie), správa tímu (okrem vytvorenia), infobox – SSE a notifikácie
->>>>>>> e425171 (Changed documentation)
+            <a href="mailto:xrecmaa00@stud.fit.vutbr.cz">xrecmaa00@stud.fit.vutbr.cz</a> - Správa profilu
+                uživatele
+                (mimo registraci), správa týmu (mimo vytvoření), infobox - SSE a notifikace
+                <a href="mailto:xrecmaa00@stud.fit.vutbr.cz">xrecmaa00@stud.fit.vutbr.cz</a> - Správa profilu
+                používateľa
+                (okrem registrácie), správa tímu (okrem vytvorenia), infobox – SSE a notifikácie
         </dd>
         <dt>URL aplikácie</dt>
         <dd><a href="http://www.stud.fit.vutbr.cz/~xautor01/IIS">http://www.stud.fit.vutbr.cz/~xautor01/IIS</a></dd>
@@ -98,7 +97,8 @@
 
     <h3>Video</h3>
 
-    <p>Odkaz na komentované video demonštrujúce použitie informačného systému: https://youtu.be/f6T0__-rc6I</p>
+    <p>Odkaz na komentované video demonštrujúce použitie informačného systému: <a
+            href="https://youtu.be/f6T0__-rc6I">https://youtu.be/f6T0__-rc6I</a></p>
 
     <h2>Implementácia</h2>
 
@@ -115,6 +115,27 @@
     <p>
         Endpointy nášho API sú chránené pomocou implementovaných middleware. Tie slúžia napríklad na kontrolu
         accessToken alebo roly používateľa.
+    </p>
+    <p>
+        Backend bol implementovany pomocou express.js a Prisma ORM. Na backend sme aplikovali návrhový vzor MVC.
+        Databáza a migrácie boli
+        generované automaticky za pomoci Prisma Modelov definovaných v súbore schema.prisma. Pre validáciu vstupov z
+        requestov sme využili
+        validátor zod. Pre databázu sme zvolili postgreSQL z dôvodu podpory v Prisma ORM.
+    </p>
+    <p> Na frontend sme využili knižnicu React.js. Ten bol implementovaný podľa zásad návrhového vzoru MVVM. Pre prístup
+        k nášmu backend API boli
+        vytvorené api služby v priečinku services. Pre zasielanie jednotlivých requestov sa využívajú dve funckie:
+        makeApiRequest a makeProtectedApiRequest.
+        makeProtectedApiRequest slúži na volanie endpointov, ktoré sú chránené pomocou autentifikačného middleware. Ide
+        o wrapper nad makeApiRequest funckiou,
+        ktorý si z AuthContext vytiahne accessToken. Táto funckia zároveň poskytuje logiku pre automatické obnovenie
+        prístupu v prípade, že zaslaný
+        accessToken bol už neplatný. Po úspešnom obnovení prístupu je request, ktorý zlyhal s kódom 401 okamžite
+        zopakovaný s novým accessToken.
+    </p>
+    <p>
+        Všetky časti projektu boli pre zachovanie typovej bezpečnosti implementované v jazyku TypeScript.
     </p>
 
     <ul>
@@ -239,7 +260,8 @@
             <b>Vygenerovanie Prisma klienta</b>: príkaz <code>make db-generate</code>.
         </li>
         <li>
-            <b>Naplnenie testovacími dátami</b>: príkaz <code>npm run seed</code> vloží do databázy testovacie dáta.
+            <b>Naplnenie testovacími dátami</b>: príkaz <code>npm run seed</code> vloží do databázy testovacie dáta. V prípade, že
+            tento príkaz nebude fungovať z dôvodu absencie nastavenia NODE_ENV=dev, použite tento príkaz: <code>NODE_ENV=dev prisma db seed</code>
         </li>
         <li>
             <b>Spustenie backendu</b>: príkaz <code>make run</code> spustí server na adrese
@@ -259,7 +281,7 @@
 
     <h2>Známe problémy</h2>
     <ul>
-        <li>Úprava informácií o zápasoch nie je implementovaná. Aktuálne je možné upraviť iba skóre zápasu v danom 
+        <li>Úprava informácií o zápasoch nie je implementovaná. Aktuálne je možné upraviť iba skóre zápasu v danom
             turnaji.</li>
         <li>Pri prvom otvorení stránky trvá načítanie dát približne 5 sekúnd (nasadenie beží na bezplatnom
             plane, takže prvá požiadavka je pomalšia). Potom aplikácia funguje bežným tempom.</li>
