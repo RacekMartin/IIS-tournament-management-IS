@@ -1,3 +1,4 @@
+import { del, put } from "@vercel/blob";
 import { unlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
@@ -238,6 +239,35 @@ async function handleUpdateTeam(teamId: number, input: TeamUpdateInput) {
     }
 }
 
+// We are using Verel's Blob to store the uploaded images so the following helper functions are required
+
+// Sotres logo to Blob disk storage and returns its value for DB
+async function storeLogoFile(teamId: number, extension: string, file: Express.Multer.File): Promise<string> {
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+        const blob = await put(`team-logos/${teamId}${extension}`, file.buffer, {
+            access: "public",
+            addRandomSuffix: true,
+            contentType: file.mimetype,
+        });
+        return blob.url;
+    }
+
+    const filename = `${teamId}${extension}`;
+    await writeFile(join(TEAM_LOGO_DIR, filename), file.buffer);
+    return `${TEAM_LOGO_URL_PREFIX}${filename}`;
+}
+
+// Deleted the folder with logo images
+async function removeLogoFile(logo: string) {
+    if (logo.startsWith("http")) {
+        await del(logo).catch(() => {});
+        return;
+    }
+    if (logo.startsWith(TEAM_LOGO_URL_PREFIX)) {
+        await unlink(join(TEAM_LOGO_DIR, basename(logo))).catch(() => {});
+    }
+}
+
 async function handleUploadLogo(teamId: number, file: Express.Multer.File) {
     const extension = logoExtension(file.mimetype);
     if (!extension) {
@@ -249,12 +279,9 @@ async function handleUploadLogo(teamId: number, file: Express.Multer.File) {
         throw new NotFoundError("team not found");
     }
 
-    const filename = `${teamId}${extension}`;
-    const logo = `${TEAM_LOGO_URL_PREFIX}${filename}`;
-    const logoPath = join(TEAM_LOGO_DIR, filename);
-
+    let logo: string;
     try {
-        await writeFile(logoPath, file.buffer);
+        logo = await storeLogoFile(teamId, extension, file);
     } catch {
         throw new ServerError("failed to store logo");
     }
@@ -263,15 +290,13 @@ async function handleUploadLogo(teamId: number, file: Express.Multer.File) {
     try {
         updated = await TeamRepository.updateLogo(teamId, logo);
     } catch {
-        // Roll back the freshly written file so no orphan is left behind.
-        await unlink(logoPath).catch(() => {});
+        await removeLogoFile(logo);
         throw new ServerError("failed to update team");
     }
 
-    // Delete the previous file only after the database points at the new logo.
-    if (team.logo && team.logo !== logo && team.logo.startsWith(TEAM_LOGO_URL_PREFIX)) {
-        const previousLogoPath = join(TEAM_LOGO_DIR, basename(team.logo));
-        await unlink(previousLogoPath).catch(() => {});
+    // Delete the previous file after new logo is uploaded
+    if (team.logo && team.logo !== logo) {
+        await removeLogoFile(team.logo);
     }
 
     return updated;
@@ -283,9 +308,8 @@ async function handleDeleteTeam(teamId: number) {
         throw new NotFoundError("team not found");
     }
 
-    if (team.logo && team.logo.startsWith(TEAM_LOGO_URL_PREFIX)) {
-        const logoPath = join(TEAM_LOGO_DIR, basename(team.logo));
-        await unlink(logoPath).catch(() => {});
+    if (team.logo) {
+        await removeLogoFile(team.logo);
     }
 
     // Hard delete would fail while the team is referenced by Match/Participant

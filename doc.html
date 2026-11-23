@@ -185,6 +185,14 @@
     <h3>Databáza</h3>
     <p><img src="docs_images/er.png" alt="ER diagram" width="1000" style="max-width: 100%; height: auto;" /></p>
 
+    <h3>Nasadenie</h3>
+    <p>
+        Aplikácia je nasadená na platforme Vercel a skladá sa z dvoch samostatných projektov: frontend (React,
+        Vite) a backend (Express). Frontend presmerúva požiadavky na <code>/api</code> a <code>/uploads</code>
+        na backend, takže prehliadač komunikuje len s jednou doménou. Dáta sú uložené v databáze Prisma Postgres
+        (PostgreSQL) a logá tímov v úložisku Vercel Blob. Pri lokálnom vývoji sa logá ukladajú na disk.
+    </p>
+
     <h2>Inštalácia</h2>
     <h3>Inštalácia závislostí</h3>
     <p>
@@ -251,8 +259,13 @@
 
     <h2>Známe problémy</h2>
     <ul>
-        <li>Úprava informácií o zápasoch nie je implementovaná. Aktuálne je možné upraviť iba skóre zápasu v danom
+        <li>Úprava informácií o zápasoch nie je implementovaná. Aktuálne je možné upraviť iba skóre zápasu v danom 
             turnaji.</li>
+        <li>Pri prvom otvorení stránky trvá načítanie dát približne 5 sekúnd (nasadenie beží na bezplatnom
+            plane, takže prvá požiadavka je pomalšia). Potom aplikácia funguje bežným tempom.</li>
+        <li>Po obnovení stránky (F5) ako prihlásený používateľ sa na okamih zobrazí stav „neprihlásený“. Následne sa
+            automaticky odošle refresh token a používateľ je prihlásený. Funguje to správne, ale obnovenie je
+            o niečo pomalšie.</li>
     </ul>
 
 </body>
