@@ -1,6 +1,6 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <!-- saved from url=(0064)https://www.fit.vut.cz/study/course/IIS/private/projekt/doc.html -->
-<html lang="cs">
+<html lang="sk">
 
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
@@ -29,36 +29,41 @@
     <!-- Zkontrolujte prosím nastavení kódování v hlavičce dokumentu
      podle použitého editoru -->
 
-    <h1>Název zadání (editujte)</h1> <!-- Nahradte názvem svého zadání -->
+    <h1>Studentské turnaje</h1> <!-- Nahradte názvem svého zadání -->
 
     <dl>
-        <dt>Autoři</dt>
+        <dt>Autori</dt>
         <dd>Martin Mezei <!-- Nahraďte skutečným jménem a e-mailem autora a popisem činnosti -->
             <a href="mailto:xmezeim00@stud.fit.vutbr.cz">xmezeim00@stud.fit.vutbr.cz</a> -
-            Autentifikácia a autorizácia používateľov pomocou JWT, správa turnajov, zobrazovanie výsledkov a
-            nadchádzajúcih zápasov užívateľov, formuláre pre autentifikáciu
+            Autentifikácia a autorizácia používateľov pomocou JWT, správa turnajov (okrem vytvárania), zobrazovanie
+            výsledkov a nadchádzajúcich zápasov používateľov, formuláre pre autentifikáciu
         </dd>
-        <dd>Druhé jméno <!-- Nahraďte skutečným jménem a e-mailem autora a popisem činnosti -->
+        <dd>Martin Raček <!-- Nahraďte skutečným jménem a e-mailem autora a popisem činnosti -->
             <a href="mailto:xracekm00@stud.fit.vutbr.cz">xracekm00@stud.fit.vutbr.cz</a> -
-            popis činnosti v týmu
+            Výpis, filtrovanie a tvorba turnajov, tvorba tímu, výpis a filtrovanie používateľov
         </dd>
         <dd>Aleš Recman <!-- Nahraďte skutečným jménem a e-mailem autora a popisem činnosti -->
+<<<<<<< HEAD
             <a href="mailto:xrecmaa00@stud.fit.vutbr.cz">xrecmaa00@stud.fit.vutbr.cz</a> - Správa profilu uživatele
             (mimo registraci), správa týmu (mimo vytvoření), infobox - SSE a notifikace
+=======
+            <a href="mailto:xrecmaa00@stud.fit.vutbr.cz">xrecmaa00@stud.fit.vutbr.cz</a> - Správa profilu používateľa
+            (okrem registrácie), správa tímu (okrem vytvorenia), infobox – SSE a notifikácie
+>>>>>>> e425171 (Changed documentation)
         </dd>
-        <dt>URL aplikace</dt>
+        <dt>URL aplikácie</dt>
         <dd><a href="http://www.stud.fit.vutbr.cz/~xautor01/IIS">http://www.stud.fit.vutbr.cz/~xautor01/IIS</a></dd>
-        <dd>(pokud má aplikace více vstupních stránek, napište obdobně další URL)</dd>
+        <dd>(ak má aplikácia viac vstupných stránok, uveďte podobne ďalšie URL)</dd>
     </dl>
 
-    <h2>Uživatelé systému pro testování</h2>
-    <p>Uveďte prosím existující zástupce <strong>všech rolí uživatelů</strong>.</p>
+    <h2>Používatelia systému na testovanie</h2>
+    <p>Uveďte, prosím, existujúcich zástupcov <strong>všetkých rolí používateľov</strong>.</p>
     <table>
         <tbody>
             <tr>
                 <th>Email</th>
                 <th>Heslo</th>
-                <th>Role</th>
+                <th>Rola</th>
             </tr>
             <tr>
                 <td>admin@example.test</td>
@@ -73,184 +78,181 @@
             <tr>
                 <td>tomas.kovac@example.test</td>
                 <td>dev-password-123</td>
-                <td>Ogranizator turnaja Bench at FIT</td>
+                <td>Organizátor turnaja Bench at FIT</td>
             </tr>
             <tr>
                 <td>tomas.kovac@example.test</td>
                 <td>dev-password-123</td>
-                <td>Team leader timu Quiz Masters</td>
+                <td>Vedúci tímu Quiz Masters</td>
             </tr>
             <tr>
                 <td>zuzana.blahova@example.test</td>
                 <td>dev-password-123</td>
-                <td>Obycajny pouzivatel/td>
+                <td>Obyčajný používateľ</td>
             </tr>
         </tbody>
     </table>
 
-    <h3>Diagram případů užití</h3>
-    <p><img src="docs_images/uc.png" alt="Use Case diagram" width="1000" style="max-width: 100%; height: auto;"></p>
+    <h3>Diagram prípadov použitia</h3>
+    <p><img src="docs_images/uc.png" alt="Use Case diagram" width="1000" style="max-width: 100%; height: auto;" /></p>
 
     <h3>Video</h3>
 
-    <p>Přiložte odkaz na komentované video demostrující použití informačního systému. Zaměřte se na případy užití
-        definované zadáním (např. registrace uživatele, správa uživatelů a činnosti jednotlivých rolí). Video nahrajte
-        například na VUT Google Drive, kde ho bude možné přímo spustit z odkazu.</p>
+    <p>Odkaz na komentované video demonštrujúce použitie informačného systému: https://youtu.be/f6T0__-rc6I</p>
 
-    <h2>Implementace</h2>
+    <h2>Implementácia</h2>
 
-    <h4>Strucny popis architektury a navrhu riesenia</h4>
+    <h4>Stručný popis architektúry a návrhu riešenia</h4>
     <p>
-        Kazdy controller pre vykonanie business logiky spojenej s danym requestom vyuziva konkretne handlery
-        implementovane v services, napr. auth.service.ts. Tieto services potom maju pre pristup k datam v databaze
-        vyuzivaju repositories, napr auth.repository.ts.
+        Každý controller využíva na vykonanie business logiky spojenej s daným requestom konkrétne handlery
+        implementované v services, napr. auth.service.ts. Tieto services využívajú na prístup k dátam v databáze
+        repositories, napr. auth.repository.ts.
     </p>
-    <p>Autentifikácia bola implementovaná za pomoci JWT. Implementované sú accessToken a refreshToken. Pri
-        logine a registrácii je používateľovi vydaný
-        accessToken aj refreshToken. accessToken sa posiela v Authorization hlavičke requestu a v prípade, že
-        dôjde k jeho vypršaniu je zaslaný request
-        na /auth/refresh endpoint, ktorý používateľovi vydá nový accessToken.
+    <p>Autentifikácia je implementovaná pomocou JWT. Používajú sa dva tokeny: accessToken a refreshToken. Pri
+        prihlásení a registrácii dostane používateľ oba tokeny. accessToken sa posiela v hlavičke Authorization
+        requestu. Ak vyprší, odošle sa request na endpoint /auth/refresh, ktorý používateľovi vydá nový accessToken.
     </p>
     <p>
-        Enpointy nasho API su chranene pomocou implementovanych middleware. Tie sluzia napriklad na kontrolu accessToken
-        alebo
-        role pouzivatela.
+        Endpointy nášho API sú chránené pomocou implementovaných middleware. Tie slúžia napríklad na kontrolu
+        accessToken alebo roly používateľa.
     </p>
 
     <ul>
         <li><strong>user.controller.ts</strong>
             <ul>
-                <li>view user profiles (profile contains stats)</li>
-                <li>edit user</li>
-                <li>delete user</li>
-                <li>give admin role</li>
-                <li>edit their profile</li>
+                <li>zoznam používateľov (vyhľadávanie, filter roly)</li>
+                <li>zobrazenie profilov používateľov (profil obsahuje štatistiky)</li>
+                <li>úprava používateľa</li>
+                <li>zmazanie používateľa</li>
+                <li>pridelenie roly admin</li>
+                <li>úprava vlastného profilu</li>
             </ul>
         </li>
         <li><strong>team.controller.ts</strong>
             <ul>
-                <li>view teams</li>
-                <li>join team</li>
-                <li>leave team</li>
-                <li>edit team info</li>
-                <li>delete team</li>
-                <li>add members</li>
-                <li>remove members</li>
-                <li>set new team leader</li>
+                <li>vytvorenie tímu (aj s výberom členov)</li>
+                <li>zobrazenie tímov</li>
+                <li>žiadosť o vstup do tímu</li>
+                <li>schválenie a zamietnutie žiadostí o vstup do tímu</li>
+                <li>opustenie tímu</li>
+                <li>úprava informácií o tíme</li>
+                <li>nahratie loga tímu</li>
+                <li>zmazanie tímu</li>
+                <li>pridanie členov</li>
+                <li>odstránenie členov</li>
+                <li>nastavenie nového vedúceho tímu</li>
             </ul>
         </li>
         <li><strong>inbox.controller.ts + inboxEvents.controller.ts</strong>
             <ul>
-                <li>není v případu užití - stará se o zobrazení zpráv, označení jako přečtené a SSE notifikace o nových
-                    zprávách</li>
+                <li>nie je v prípadoch použitia – zobrazenie správ, označenie správ za prečítané a SSE notifikácie o
+                    nových správach</li>
             </ul>
         </li>
         <li><strong>auth.controller.ts</strong>
             <ul>
-                <li>login</li>
+                <li>prihlásenie</li>
                 <li>registrácia</li>
-                <li>logout</li>
-                <li>accessToken refresh</li>
+                <li>odhlásenie</li>
+                <li>obnovenie accessToken</li>
             </ul>
-        </li>
         </li>
         <li><strong>match.controller.ts</strong>
             <ul>
-                <li>získavanie nadchádzajúcich zápasov užívateľa, získavanie výsledok zápasov užívateľa</li>
+                <li>zobrazenie nadchádzajúcich zápasov používateľa</li>
+                <li>zobrazenie výsledkov zápasov používateľa</li>
                 <li>aktualizácia výsledku zápasu</li>
             </ul>
         </li>
         <li><strong>tournament.controller.ts</strong>
             <ul>
                 <li>vytvorenie turnaja</li>
-                <li>ziskanie list turnajov</li>
-                <li>ziskanie listu turnajov, ktore cakaju na schvalenie adminom</li>
-                <li>ziskanie detailnych informacii o turnaji</li>
-                <li>ziskanie ucastnikov turnaja, ktori neboli vpusteny do turnaja</li>
-                <li>vytvorenie poziadavky na vstup do turnaja pre jednotlivcov a timy</li>
-                <li>pocitatocne generovanie match bracket</li>
-                <li>prijmanie a zamietnutie poziadaviek o vstup do turnaja</li>
-                <li>vseobecna aktualizácia informacii o turnaji</li>
-                <li>povolenie turnaja adminom</li>
-                <li>povysenie bezneho pouzivatela na organizatora turnaja</li>
+                <li>zoznam turnajov</li>
+                <li>zoznam turnajov čakajúcich na schválenie adminom</li>
+                <li>podrobné informácie o turnaji</li>
+                <li>zoznam účastníkov, ktorí ešte neboli prijatí do turnaja</li>
+                <li>žiadosť o vstup do turnaja (jednotlivci a tímy)</li>
+                <li>počiatočné generovanie pavúka (match bracket)</li>
+                <li>schválenie a zamietnutie žiadostí o vstup do turnaja</li>
+                <li>všeobecná aktualizácia informácií o turnaji</li>
+                <li>spustenie a zrušenie turnaja (zmena stavu)</li>
+                <li>schválenie a zamietnutie turnaja adminom</li>
+                <li>povýšenie bežného používateľa na organizátora turnaja</li>
             </ul>
         </li>
     </ul>
 
-    <h3>Databáze</h3>
-    <p><img src="docs_images/er.png" alt="ER diagram" width="1000" style="max-width: 100%; height: auto;"></p>
+    <h3>Databáza</h3>
+    <p><img src="docs_images/er.png" alt="ER diagram" width="1000" style="max-width: 100%; height: auto;" /></p>
 
-    Zde vložte grafické schéma relační databáze (tabulek v databázi).
-
-    <h2>Instalace</h2>
-    <h3>Instalacia dependencies</h3>
+    <h2>Inštalácia</h2>
+    <h3>Inštalácia závislostí</h3>
     <p>
-        Manualne je nutne nainstalovat Node.js (v22.22.1) s npm (v11.12.1) a PostgreSQL (v16.15). Tieto verzie boli
-        vyuzivane pri
-        vyvoji a su otestovane, ale pravdepodbne budu v poriadku aj ine verzie. <br>
+        Manuálne je nutné nainštalovať Node.js (v22.22.1) s npm (v11.12.1) a PostgreSQL (v16.15). Tieto verzie boli
+        využívané pri vývoji a sú otestované, ale pravdepodobne budú v poriadku aj iné verzie. <br />
 
-        Vsetky ostatne zavislosti potrebne pre beh projektu sa nachadzaju v package.json suboroch. Projekt ako taky je
-        rozdeleny
-        na 2 podprojekty: frontend a backend. Pre instalaciu zavislosti je v oboch priecinkoch (frontend a backend)
-        nutne spustit prikaz <b>npm install</b>.
+        Všetky ostatné závislosti potrebné na beh projektu sa nachádzajú v súboroch package.json. Projekt je
+        rozdelený na dva podprojekty: frontend a backend. Na inštaláciu závislostí je v oboch priečinkoch (frontend
+        a backend) nutné spustiť príkaz <b>npm install</b>.
     </p>
 
     <h3>Spustenie frontendu</h3>
     <p>
-        Pre spustenie projektu je nutne otvorit priecinok frontend a nasledne projekt spustit
-        prikazom <b>npm run dev</b>. Frontend aplikacie sa spusti pomocou Vite.
+        Na spustenie projektu je nutné otvoriť priečinok frontend a následne projekt spustiť
+        príkazom <b>npm run dev</b>. Frontend aplikácie sa spustí pomocou Vite.
     </p>
 
-    <h3>Spustenie backendu a databazy</h3>
+    <h3>Spustenie backendu a databázy</h3>
     <p>
-        Vsetky prikazy v tejto sekcii sa spustaju v priecinku <b>backend</b>. Okrem Node.js a npm je potrebny
-        nastroj <b>make</b>.
+        Všetky príkazy v tejto sekcii sa spúšťajú v priečinku <b>backend</b>. Okrem Node.js a npm je potrebný
+        nástroj <b>make</b>.
     </p>
     <ol>
         <li>
-            <b>Instalacia zavislosti</b>: prikaz <code>npm install</code> nainstaluje vsetky balicky vratane Prisma CLI,
-            ktore je potrebne pre dalsie kroky.
+            <b>Inštalácia závislostí</b>: príkaz <code>npm install</code> nainštaluje všetky balíčky vrátane Prisma
+            CLI, ktoré je potrebné pre ďalšie kroky.
         </li>
         <li>
-            <b>Vytvorenie suboru .env</b>: skopirujte sablonu prikazom <code>cp .env.example .env</code>.
+            <b>Vytvorenie súboru .env</b>: skopírujte šablónu príkazom <code>cp .env.example .env</code>.
         </li>
         <li>
-            <b>Spustenie lokalnej databazy</b>: prikaz <code>make db-start</code> spusti lokalny databazovy server
-            (Prisma Postgres) na pozadi. Nie je potrebne instalovat PostgreSQL. Po spusteni sa v terminali vypisu
-            URL adresy databazy. Adresu hlavnej databazy (zacina <code>postgres://</code>) skopirujte do suboru
-            <b>.env</b> pod nazov <b>DATABASE_URL_LOCAL</b> a adresu shadow databazy pod nazov
-            <b>SHADOW_DATABASE_URL_LOCAL</b>. Shadow databaza sa pri spustani projektu nepouziva, premenna vsak
-            musi byt v subore .env vyplnena.
+            <b>Spustenie lokálnej databázy</b>: príkaz <code>make db-start</code> spustí lokálny databázový server
+            (Prisma Postgres) na pozadí. Nie je potrebné inštalovať PostgreSQL. Po spustení sa v termináli vypíšu
+            URL adresy databázy. Adresu hlavnej databázy (začína <code>postgres://</code>) skopírujte do súboru
+            <b>.env</b> pod názov <b>DATABASE_URL_LOCAL</b> a adresu shadow databázy pod názov
+            <b>SHADOW_DATABASE_URL_LOCAL</b>. Shadow databáza sa pri spúšťaní projektu nepoužíva, premenná však
+            musí byť v súbore .env vyplnená.
         </li>
         <li>
-            <b>Vytvorenie tabuliek</b>: prikaz <code>make db-migrate</code> aplikuje migracie a vytvori v databaze
-            vsetky tabulky.
+            <b>Vytvorenie tabuliek</b>: príkaz <code>make db-migrate</code> aplikuje migrácie a vytvorí v databáze
+            všetky tabuľky.
         </li>
         <li>
-            <b>Vygenerovanie Prisma klienta</b>: prikaz <code>make db-generate</code>.
+            <b>Vygenerovanie Prisma klienta</b>: príkaz <code>make db-generate</code>.
         </li>
         <li>
-            <b>Naplnenie testovacimi datami</b>: prikaz <code>npm run seed</code> vlozi do databazy testovacie data.
+            <b>Naplnenie testovacími dátami</b>: príkaz <code>npm run seed</code> vloží do databázy testovacie dáta.
         </li>
         <li>
-            <b>Spustenie backendu</b>: prikaz <code>make run</code> spusti server na adrese
+            <b>Spustenie backendu</b>: príkaz <code>make run</code> spustí server na adrese
             <code>http://localhost:XXXX</code>.
         </li>
     </ol>
     <p>
-        Pri dalsom spustani staci <code>make db-start</code> a <code>make run</code>. Databazu je mozne kedykolvek
-        vymazat a vytvorit nanovo prikazom <code>make db-reset</code>. Ak sa server nedokaze pripojit k databaze
-        (chyba <i>Can't reach database server</i>), skontrolujte, ci porty v subore .env zodpovedaju vypisu
-        prikazu <code>make db-start</code>.
+        Pri ďalšom spúšťaní stačí <code>make db-start</code> a <code>make run</code>. Databázu je možné kedykoľvek
+        vymazať a vytvoriť nanovo príkazom <code>make db-reset</code>. Ak sa server nedokáže pripojiť k databáze
+        (chyba <i>Can't reach database server</i>), skontrolujte, či porty v súbore .env zodpovedajú výpisu
+        príkazu <code>make db-start</code>.
     </p>
 
     <p>
-        V priecinku backend sa nachadza aj subor .env.example. Je nutne podla neho vyplnit vas .env.
+        V priečinku backend sa nachádza aj súbor .env.example. Podľa neho je nutné vyplniť váš súbor .env.
     </p>
 
-    <h2>Známé problémy</h2>
+    <h2>Známe problémy</h2>
     <ul>
-        <li>Úprava informácií o zápasoch nie je implementovaná. Aktuálne je možné upraviť len skóre zápasu v danom turnaji.</li>
+        <li>Úprava informácií o zápasoch nie je implementovaná. Aktuálne je možné upraviť iba skóre zápasu v danom
+            turnaji.</li>
     </ul>
 
 </body>
