@@ -115,9 +115,17 @@ async function getProfileById(id: number) {
 // member of that team via TeamMember), so a user also sees tournaments he
 // played as part of a team. Only APPROVED team memberships count: pending
 // (UNHANDLED) or rejected join requests are not yet part of the team.
+// Only APPROVED participations count: pending (UNHANDLED) or rejected
+// participations mean the user has not been approved for the tournament
+// yet and must not appear in the profile stats. Only APPROVED tournaments
+// (admin-approved via permissionRequestState) count as well.
 async function getParticipationsByUserId(id: number) {
     return db.participant.findMany({
         where: {
+            joinRequestState: RequestState.APPROVED,
+            tournament: {
+                permissionRequestState: RequestState.APPROVED,
+            },
             OR: [
                 { userId: id },
                 {
